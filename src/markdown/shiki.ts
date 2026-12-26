@@ -37,7 +37,10 @@ export function extractFenceLanguages(raw: string): string[] {
  * the site's `[data-theme]`).
  */
 export class ShikiService {
-  static readonly themes = { light: "github-light", dark: "github-dark" } as const;
+  static readonly themes = {
+    light: "github-light-high-contrast",
+    dark: "github-dark-default",
+  } as const;
 
   readonly #loaded = new Set<string>(PLAIN_LANGUAGES);
 

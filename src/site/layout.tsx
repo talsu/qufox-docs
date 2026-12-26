@@ -39,17 +39,23 @@ export interface DocumentProps extends PageContext {
   children?: Child;
 }
 
-/** FOUC-free theme boot: dark is the token default, light is opted into. */
-/** FOUC-free init: apply the saved (or default) theme and brand before paint. */
+/**
+ * FOUC-free init: apply the saved (or default) theme and brand before paint.
+ * `data-theme-choice` keeps what was chosen ("system" included) for theme.js;
+ * `data-theme` is always the resolved dark or light.
+ */
 function themeInitScript(themeDefault: string, brandDefault: string): string {
   return (
-    `(function(){try{var r=document.documentElement;` +
-    `var t=localStorage.getItem("qufox-theme")||${JSON.stringify(themeDefault)};` +
+    `(function(){var r=document.documentElement;` +
+    `function g(k){try{return localStorage.getItem(k)}catch(e){return null}}` +
+    `var t=g("qufox-theme");` +
+    `if(t!=="dark"&&t!=="light"&&t!=="system")t=${JSON.stringify(themeDefault)};` +
+    `r.dataset.themeChoice=t;` +
     `if(t==="system")t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";` +
     `r.dataset.theme=t;` +
-    `var b=localStorage.getItem("qufox-brand")||${JSON.stringify(brandDefault)};` +
+    `var b=g("qufox-brand")||${JSON.stringify(brandDefault)};` +
     `if(b&&b!=="qufox")r.dataset.brand=b;else delete r.dataset.brand;` +
-    `}catch(e){}})();`
+    `})();`
   );
 }
 
@@ -144,7 +150,7 @@ export function Document(props: DocumentProps) {
               <div class="qf-cluster qf-cluster--tight">
                 {props.aside !== undefined ? <TocToggle t={t} /> : null}
                 <BrandSelect t={t} />
-                <ThemeToggle t={t} />
+                <ThemeSelect t={t} />
               </div>
             </nav>
           </header>
@@ -246,21 +252,15 @@ function BrandSelect(props: { t: Messages }) {
   );
 }
 
-function ThemeToggle(props: { t: Messages }) {
+function ThemeSelect(props: { t: Messages }) {
   return (
-    <button
-      type="button"
-      class="qf-btn qf-btn--ghost qf-btn--icon"
-      data-theme-toggle
-      aria-label={props.t.toggleTheme}
-    >
-      <svg class="qf-icon qf-icon--sm" aria-hidden="true" data-theme-icon="dark">
-        <use href="#qf-i-moon" />
-      </svg>
-      <svg class="qf-icon qf-icon--sm" aria-hidden="true" data-theme-icon="light">
-        <use href="#qf-i-sun" />
-      </svg>
-    </button>
+    <span class="qf-select">
+      <select data-theme-select aria-label={props.t.theme}>
+        <option value="dark">{props.t.themeDark}</option>
+        <option value="light">{props.t.themeLight}</option>
+        <option value="system">{props.t.themeSystem}</option>
+      </select>
+    </span>
   );
 }
 
