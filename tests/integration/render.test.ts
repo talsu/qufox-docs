@@ -35,6 +35,17 @@ describe("home page", () => {
     expect(html).not.toContain("Draft Note");
   });
 
+  it("starts in dark and offers dark, light, and device themes", async () => {
+    const html = await (await site.app.request("/")).text();
+    expect(html).toContain('t="dark";r.dataset.themeChoice=t;');
+    const select = html.match(/<select data-theme-select[^>]*>.*?<\/select>/s)?.[0] ?? "";
+    expect([...select.matchAll(/value="(\w+)"/g)].map((m) => m[1])).toEqual([
+      "dark",
+      "light",
+      "system",
+    ]);
+  });
+
   it("stamps generator and design-system versions", async () => {
     const html = await (await site.app.request("/")).text();
     expect(html).toMatch(/<meta name="generator" content="qufox-docs \d/);

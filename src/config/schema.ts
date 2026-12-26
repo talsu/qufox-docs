@@ -49,7 +49,7 @@ export const configSchema = z.object({
   theme: z
     .object({
       /** Initial color scheme before the viewer picks one. */
-      default: z.enum(["dark", "light", "system"]).default("light"),
+      default: z.enum(["dark", "light", "system"]).default("dark"),
       /** Initial design-system brand accent before the viewer picks one. */
       brand: z.enum(["qufox", "ocean", "forest", "amber", "rose"]).default("qufox"),
     })

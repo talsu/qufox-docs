@@ -12,7 +12,10 @@ export interface Messages {
   files: string;
   onThisPage: string;
   close: string;
-  toggleTheme: string;
+  theme: string;
+  themeDark: string;
+  themeLight: string;
+  themeSystem: string;
   brandColor: string;
   toTop: string;
   home: string;
@@ -54,7 +57,10 @@ const en: Messages = {
   files: "Files",
   onThisPage: "On this page",
   close: "Close",
-  toggleTheme: "Toggle color theme",
+  theme: "Theme",
+  themeDark: "Dark",
+  themeLight: "Light",
+  themeSystem: "Device",
   brandColor: "Brand color",
   toTop: "Back to top",
   home: "Home",
@@ -96,7 +102,10 @@ const ko: Messages = {
   files: "파일",
   onThisPage: "이 글의 목차",
   close: "닫기",
-  toggleTheme: "밝기 바꾸기",
+  theme: "테마",
+  themeDark: "다크",
+  themeLight: "라이트",
+  themeSystem: "기기 테마",
   brandColor: "강조 색",
   toTop: "맨 위로",
   home: "홈",

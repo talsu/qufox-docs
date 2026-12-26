@@ -13,6 +13,18 @@
   --qf-prose-max: none;
 }
 
+/* ── Short code in tables ───────────────────────────────────────────────
+ * Cells inherit `overflow-wrap: anywhere`, which lets a narrow column shrink
+ * until "Ctrl+r" splits. `break-word` sizes the column by whole words and still
+ * breaks a long one that would not fit. */
+.qf-prose :is(th, td) code {
+  overflow-wrap: break-word;
+}
+
+.qf-prose kbd {
+  white-space: nowrap;
+}
+
 /* ── Code blocks (shiki dual-theme output) ─────────────────────────────
  * Shiki emits per-token `--shiki-dark` / `--shiki-light` variables
  * (defaultColor: false); the active theme picks which one applies.
@@ -43,19 +55,6 @@ pre.shiki span {
 
 [data-theme="light"] pre.shiki span {
   color: var(--shiki-light);
-}
-
-/* ── Theme toggle (show the icon for the theme you can switch to) ────── */
-[data-theme-icon="light"] {
-  display: none;
-}
-
-[data-theme="light"] [data-theme-icon="dark"] {
-  display: none;
-}
-
-[data-theme="light"] [data-theme-icon="light"] {
-  display: inline-block;
 }
 
 /* ── Skip link (first focusable element; visible only while focused) ─── */
@@ -98,9 +97,10 @@ pre.shiki span {
 
 /* ── Navbar on phones ────────────────────────────────────────────────────
  * The design system keeps the bar on one line; what leaves it is ours to say.
- * The brand-accent picker is a preference, not navigation. */
+ * The brand-accent picker is a preference, not navigation; the theme stays,
+ * since the site does not follow the device until the reader asks for it. */
 @media (max-width: 640px) {
-  .qf-navbar .qf-select {
+  .qf-navbar .qf-select:has([data-brand-select]) {
     display: none;
   }
 }

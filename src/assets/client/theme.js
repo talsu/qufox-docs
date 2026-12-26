@@ -9,15 +9,25 @@
     }
   };
 
-  // Theme (light / dark).
-  const currentTheme = () => (root.dataset.theme === "light" ? "light" : "dark");
-  for (const button of document.querySelectorAll("[data-theme-toggle]")) {
-    button.addEventListener("click", () => {
-      const next = currentTheme() === "light" ? "dark" : "light";
-      root.dataset.theme = next;
-      store("qufox-theme", next);
+  // Theme (dark / light / system). The boot script in <head> has already
+  // resolved the choice; the OS is followed only while the choice is "system".
+  const osDark = matchMedia("(prefers-color-scheme: dark)");
+  const themeSelects = document.querySelectorAll("[data-theme-select]");
+  const applyTheme = (choice) => {
+    root.dataset.themeChoice = choice;
+    root.dataset.theme = choice === "system" ? (osDark.matches ? "dark" : "light") : choice;
+    for (const select of themeSelects) select.value = choice;
+  };
+  applyTheme(root.dataset.themeChoice || "dark");
+  for (const select of themeSelects) {
+    select.addEventListener("change", () => {
+      applyTheme(select.value);
+      store("qufox-theme", select.value);
     });
   }
+  osDark.addEventListener("change", () => {
+    if (root.dataset.themeChoice === "system") applyTheme("system");
+  });
 
   // Brand accent.
   for (const select of document.querySelectorAll("[data-brand-select]")) {
