@@ -95,12 +95,126 @@ pre.shiki span {
   --qf-aside-top: 0px;
 }
 
+/* ── Theme menu ──────────────────────────────────────────────────────────
+ * Copied from qufox-design v0.64.0 (ThemeMenu) because the vendored snapshot is
+ * older. Drop this block once `pnpm sync:design` pins 0.64.0 or later. The icon
+ * reads only `data-theme` and `data-theme-choice` on <html>. */
+.qf-theme-menu {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.qf-theme-menu__button {
+  border-radius: var(--r-pill);
+}
+.qf-theme-menu__icon {
+  width: var(--s-6);
+  height: var(--s-6);
+  overflow: visible;
+  fill: currentColor;
+  stroke: none;
+}
+.qf-theme-menu__icon > *,
+.qf-theme-menu__cut {
+  transform-box: view-box;
+  transition:
+    transform var(--dur-deliberate) var(--ease-emphasized),
+    opacity var(--dur-base) var(--ease-standard);
+}
+.qf-theme-menu__disc {
+  transform-origin: 51.5% 48.5%;
+}
+.qf-theme-menu__rays {
+  transform-origin: 50% 50%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  opacity: 0;
+  transform: rotate(-70deg) scale(0.5);
+}
+.qf-theme-menu__half {
+  transform-origin: 50% 50%;
+  opacity: 0;
+  transform: scale(0.6);
+}
+html[data-theme="light"] .qf-theme-menu__disc {
+  transform: translate(-1.5%, 1.5%) scale(0.56);
+}
+html[data-theme="light"] .qf-theme-menu__cut {
+  transform: translate(50%, -50%);
+}
+html[data-theme="light"] .qf-theme-menu__rays {
+  opacity: 1;
+  transform: none;
+}
+html[data-theme-choice="system"] :is(.qf-theme-menu__disc, .qf-theme-menu__rays) {
+  opacity: 0;
+  transform: scale(0.6);
+}
+html[data-theme-choice="system"] .qf-theme-menu__half {
+  opacity: 1;
+  transform: none;
+}
+.qf-theme-menu__list {
+  position: absolute;
+  top: calc(100% + var(--s-2));
+  right: 0;
+  z-index: var(--z-dropdown);
+  min-width: calc(var(--s-11) * 3.5);
+  animation: qf-pop-in var(--dur-fast) var(--ease-emphasized);
+}
+.qf-theme-menu__list--start {
+  right: auto;
+  left: 0;
+}
+.qf-theme-menu__list .qf-menu__item {
+  min-height: 36px;
+  white-space: nowrap;
+}
+.qf-theme-menu__list .qf-menu__item > svg {
+  width: 18px;
+  height: 18px;
+  opacity: 1;
+  --qf-icon-fill: currentColor;
+}
+.qf-theme-menu__list .qf-menu__item[aria-checked="true"] {
+  color: var(--text-strong);
+}
+.qf-theme-menu__list .qf-menu__item[aria-checked="true"]::after {
+  content: "";
+  width: 5px;
+  height: 10px;
+  margin: 0 var(--s-2) var(--s-1) auto;
+  border: solid var(--accent-text);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+@media (max-width: 600px) {
+  .qf-theme-menu__button {
+    width: var(--m-touch);
+    height: var(--m-touch);
+  }
+  .qf-theme-menu__list .qf-menu__item {
+    min-height: var(--m-touch);
+  }
+}
+@media (any-pointer: coarse) {
+  .qf-theme-menu__button {
+    width: var(--m-touch);
+    height: var(--m-touch);
+  }
+  .qf-theme-menu__list .qf-menu__item {
+    min-height: var(--m-touch);
+  }
+}
+
 /* ── Navbar on phones ────────────────────────────────────────────────────
  * The design system keeps the bar on one line; what leaves it is ours to say.
  * The brand-accent picker is a preference, not navigation; the theme stays,
  * since the site does not follow the device until the reader asks for it. */
 @media (max-width: 640px) {
-  .qf-navbar .qf-select:has([data-brand-select]) {
+  .qf-navbar .qf-select {
     display: none;
   }
 }

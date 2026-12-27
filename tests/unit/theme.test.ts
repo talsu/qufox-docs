@@ -10,18 +10,54 @@ const source = readFileSync(
   "utf8",
 );
 
+type Listener = (event: Record<string, unknown>) => void;
+
+/** The few element features the theme menu uses. */
+class Fake {
+  hidden = false;
+  readonly attrs: Record<string, string> = {};
+  readonly on: Record<string, Listener> = {};
+  constructor(
+    readonly page: { activeElement: Fake | null },
+    readonly value = "",
+    readonly textContent = "",
+  ) {}
+  setAttribute(name: string, value: string) {
+    this.attrs[name] = value;
+  }
+  getAttribute(name: string) {
+    return this.attrs[name] ?? null;
+  }
+  addEventListener(type: string, fn: Listener) {
+    this.on[type] = fn;
+  }
+  focus() {
+    this.page.activeElement = this;
+  }
+}
+
 /** Run theme.js against the few DOM pieces it touches for the theme. */
 function boot(choice: string, osIsDark: boolean) {
-  const dataset: Record<string, string> = { themeChoice: choice };
+  const page: { activeElement: Fake | null } = { activeElement: null };
+  const dataset: Record<string, string> = { themeChoice: choice, theme: choice };
+  const style: Record<string, string> = {};
   const saved: Record<string, string> = {};
-  let onPick = () => {};
-  let onOs = () => {};
-  const select = {
-    value: "",
-    addEventListener: (_: string, fn: () => void) => {
-      onPick = fn;
-    },
+  const onDocument: Record<string, Listener> = {};
+  const button = new Fake(page);
+  const list = new Fake(page);
+  list.hidden = true;
+  list.attrs["aria-label"] = "Theme";
+  const items = [
+    new Fake(page, "dark", "Dark"),
+    new Fake(page, "light", "Light"),
+    new Fake(page, "system", "Device"),
+  ];
+  const menu = {
+    querySelector: (query: string) => (query === '[role="menu"]' ? list : button),
+    contains: (target: unknown) => target === button || target === list,
   };
+  Object.assign(list, { querySelectorAll: () => items });
+  let onOs = () => {};
   const media = {
     matches: osIsDark,
     addEventListener: (_: string, fn: () => void) => {
@@ -30,9 +66,15 @@ function boot(choice: string, osIsDark: boolean) {
   };
   runInNewContext(source, {
     document: {
-      documentElement: { dataset },
+      documentElement: { dataset, style },
+      get activeElement() {
+        return page.activeElement;
+      },
+      addEventListener: (type: string, fn: Listener) => {
+        onDocument[type] = fn;
+      },
       querySelector: () => null,
-      querySelectorAll: (query: string) => (query === "[data-theme-select]" ? [select] : []),
+      querySelectorAll: (query: string) => (query === "[data-theme-menu]" ? [menu] : []),
     },
     localStorage: {
       setItem: (key: string, value: string) => {
@@ -42,12 +84,17 @@ function boot(choice: string, osIsDark: boolean) {
     matchMedia: () => media,
   });
   return {
+    page,
     dataset,
+    style,
     saved,
-    select,
+    button,
+    list,
+    items,
+    onDocument,
     pick(value: string) {
-      select.value = value;
-      onPick();
+      button.on.click?.({});
+      items.find((item) => item.value === value)?.on.click?.({});
     },
     setOs(dark: boolean) {
       media.matches = dark;
@@ -57,29 +104,58 @@ function boot(choice: string, osIsDark: boolean) {
 }
 
 describe("theme choice", () => {
-  it("shows the current choice without saving it", () => {
-    const page = boot("dark", false);
-    expect(page.select.value).toBe("dark");
-    expect(page.dataset.theme).toBe("dark");
-    expect(page.saved).toEqual({});
+  it("names the current choice without saving it", () => {
+    const site = boot("dark", false);
+    expect(site.button.attrs["aria-label"]).toBe("Theme: Dark");
+    expect(site.items.map((item) => item.attrs["aria-checked"])).toEqual([
+      "true",
+      "false",
+      "false",
+    ]);
+    expect(site.saved).toEqual({});
   });
 
   it("follows the device only while system is chosen", () => {
-    const page = boot("dark", true);
-    page.setOs(false);
-    expect(page.dataset.theme).toBe("dark");
+    const site = boot("dark", true);
+    site.setOs(false);
+    expect(site.dataset.theme).toBe("dark");
 
-    page.pick("system");
-    expect(page.saved["qufox-theme"]).toBe("system");
-    expect(page.dataset.theme).toBe("light");
-    page.setOs(true);
-    expect(page.dataset.theme).toBe("dark");
+    site.pick("system");
+    expect(site.saved["qufox-theme"]).toBe("system");
+    expect(site.dataset.theme).toBe("light");
+    expect(site.style.colorScheme).toBe("light");
+    site.setOs(true);
+    expect(site.dataset.theme).toBe("dark");
+    expect(site.style.colorScheme).toBe("dark");
 
-    page.pick("light");
-    page.setOs(false);
-    page.setOs(true);
-    expect(page.dataset.theme).toBe("light");
-    expect(page.saved["qufox-theme"]).toBe("light");
+    site.pick("light");
+    site.setOs(false);
+    site.setOs(true);
+    expect(site.dataset.theme).toBe("light");
+    expect(site.saved["qufox-theme"]).toBe("light");
+    expect(site.button.attrs["aria-label"]).toBe("Theme: Light");
+  });
+
+  it("opens on the current choice, moves with the arrows, and gives focus back", () => {
+    const site = boot("light", false);
+    const press = (key: string) => site.list.on.keydown?.({ key, preventDefault: () => {} });
+    site.button.on.click?.({});
+    expect(site.list.hidden).toBe(false);
+    expect(site.page.activeElement?.value).toBe("light");
+    press("ArrowDown");
+    press("ArrowDown");
+    expect(site.page.activeElement?.value).toBe("dark");
+    press("ArrowUp");
+    expect(site.page.activeElement?.value).toBe("system");
+
+    site.onDocument.keydown?.({ key: "Escape" });
+    expect(site.list.hidden).toBe(true);
+    expect(site.page.activeElement).toBe(site.button);
+    expect(site.saved).toEqual({});
+
+    site.button.on.click?.({});
+    site.onDocument.pointerdown?.({ target: null });
+    expect(site.list.hidden).toBe(true);
   });
 });
 
