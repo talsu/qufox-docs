@@ -38,12 +38,9 @@ describe("home page", () => {
   it("starts in dark and offers dark, light, and device themes", async () => {
     const html = await (await site.app.request("/")).text();
     expect(html).toContain('t="dark";r.dataset.themeChoice=t;');
-    const select = html.match(/<select data-theme-select[^>]*>.*?<\/select>/s)?.[0] ?? "";
-    expect([...select.matchAll(/value="(\w+)"/g)].map((m) => m[1])).toEqual([
-      "dark",
-      "light",
-      "system",
-    ]);
+    expect(html).toContain("r.dataset.theme=r.style.colorScheme=t;");
+    const items = html.matchAll(/<button[^>]*role="menuitemradio"[^>]*value="(\w+)"/g);
+    expect([...items].map((m) => m[1])).toEqual(["dark", "light", "system"]);
   });
 
   it("stamps generator and design-system versions", async () => {
@@ -119,6 +116,15 @@ describe("post pages", () => {
       headers: { "if-none-match": etag ?? "" },
     });
     expect(second.status).toBe(304);
+  });
+
+  it("sends pages again after a restart, so upgrades reach returning readers", async () => {
+    const restarted = await serveFixture();
+    for (const path of ["/", "/guides/setup"]) {
+      const etag = (await site.app.request(path)).headers.get("etag") ?? "";
+      const again = await restarted.app.request(path, { headers: { "if-none-match": etag } });
+      expect(again.status).toBe(200);
+    }
   });
 
   it("hides drafts and hidden folders", async () => {

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { type Context, Hono } from "hono";
 import pc from "picocolors";
 import type { ResolvedConfig } from "../config/schema.js";
@@ -37,6 +38,10 @@ export function createApp(context: AppContext): Hono {
   const href = siteHref(config);
   const page = { config, href };
   const pageSize = config.feed.pageSize;
+
+  // Pages also depend on the engine and its settings, which only change with a
+  // restart. Without this, browsers keep pages from before an upgrade.
+  const run = randomUUID().slice(0, 8);
 
   const app = new Hono();
 
@@ -125,7 +130,7 @@ export function createApp(context: AppContext): Hono {
     const note = index.notes.get(slug);
     if (note === undefined || !note.published) return notFound(c);
 
-    const etag = `"${note.contentHash}-${index.revision}"`;
+    const etag = `"${note.contentHash}-${index.revision}-${run}"`;
     if (c.req.header("if-none-match") === etag) return c.body(null, 304);
 
     const rendered = await renderer.render(note);
@@ -137,7 +142,7 @@ export function createApp(context: AppContext): Hono {
   app.notFound((c) => notFound(c));
 
   function listResponse(c: Context, tag: string, body: Parameters<Context["html"]>[0]) {
-    const etag = `"${tag}-${index.revision}"`;
+    const etag = `"${tag}-${index.revision}-${run}"`;
     if (c.req.header("if-none-match") === etag) return c.body(null, 304);
     c.header("ETag", etag);
     c.header("Cache-Control", "no-cache");
