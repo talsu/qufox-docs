@@ -36,10 +36,10 @@ export function SiteAside(props: {
   if (tags.length === 0 && yearList.length === 0) return null;
 
   return (
-    <aside class="qf-twocol__aside qf-aside">
+    <aside class="qf-two-col__aside qf-aside">
       {tags.length > 0 ? (
         <section class="qf-aside__section" aria-labelledby="aside-tags">
-          <h2 class="qf-aside__title" id="aside-tags">
+          <h2 class="qf-text qf-text--subheading" id="aside-tags">
             {t.tags}
           </h2>
           <div class="qf-cluster qf-cluster--tight">
@@ -67,7 +67,7 @@ export function SiteAside(props: {
       ) : null}
       {yearList.length > 0 ? (
         <section class="qf-aside__section" aria-labelledby="aside-years">
-          <h2 class="qf-aside__title" id="aside-years">
+          <h2 class="qf-text qf-text--subheading" id="aside-years">
             {t.byYear}
           </h2>
           <ul class="qf-list">

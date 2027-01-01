@@ -62,10 +62,10 @@ function toCallout(blockquote: Element): Element | null {
   const bodyElement: Element = {
     type: "element",
     tagName: "div",
-    properties: { className: ["qf-callout__body"] },
+    properties: { className: ["qf-notice__body"] },
     children: body,
   };
-  const classNames = ["qf-callout", `qf-callout--${canonical}`];
+  const classNames = ["qf-callout", `qf-notice--${canonical}`];
 
   if (marker.fold !== null) {
     return {

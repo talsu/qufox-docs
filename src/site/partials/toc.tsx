@@ -23,7 +23,7 @@ export function TableOfContents(props: { toc: TocEntry[]; t: Messages }) {
           <h2 class="qf-drawer__title">{props.t.onThisPage}</h2>
           <button
             type="button"
-            class="qf-btn qf-btn--ghost qf-btn--icon"
+            class="qf-button qf-button--ghost qf-button--icon"
             data-toc-close
             aria-label={props.t.close}
           >
@@ -38,7 +38,7 @@ export function TableOfContents(props: { toc: TocEntry[]; t: Messages }) {
               <li
                 class={`qf-toc__item${entry.depth === 3 ? " qf-toc__item--d3" : " qf-toc__item--d2"}`}
               >
-                <a class="qf-toc__link" href={`#${entry.id}`} data-toc-link>
+                <a class="qf-table-of-contents__link" href={`#${entry.id}`} data-toc-link>
                   {entry.text}
                 </a>
               </li>

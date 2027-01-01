@@ -20,13 +20,13 @@ export function TagsPage(props: TagsPageProps) {
       <div class="qf-page-header">
         <div>
           <h1 class="qf-page-header__title">{t.tags}</h1>
-          <p class="qf-page-header__subtitle">{t.tagCount(tags.length)}</p>
+          <p class="qf-page-header__desc">{t.tagCount(tags.length)}</p>
         </div>
       </div>
       {tags.length === 0 ? (
-        <div class="qf-empty">
-          <div class="qf-empty__title">{t.noTagsTitle}</div>
-          <div class="qf-empty__body">{t.noTagsBody}</div>
+        <div class="qf-empty-state">
+          <div class="qf-empty-state__title">{t.noTagsTitle}</div>
+          <div class="qf-empty-state__body">{t.noTagsBody}</div>
         </div>
       ) : (
         <div class="qf-cluster qf-cluster--tight">

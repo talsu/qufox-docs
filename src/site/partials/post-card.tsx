@@ -16,11 +16,11 @@ export function PostCard(props: { note: Note; index: SiteIndex; href: PageContex
   const hidden = note.tags.length - shown.length;
 
   return (
-    <article class={`qf-story qf-story--stretched${image !== null ? " qf-story--pictured" : ""}`}>
+    <article class={`qf-story${image !== null ? " qf-story--pictured" : ""}`}>
       {image !== null ? (
         <img class="qf-story__media" src={image} alt="" loading="lazy" decoding="async" />
       ) : null}
-      <div class="qf-story__kicker">
+      <div class="qf-story__meta">
         <time datetime={note.date.toISOString()}>{formatDate(note.date)}</time>
       </div>
       <h2 class="qf-story__title">
@@ -53,9 +53,9 @@ export function PostFeed(props: {
 }) {
   if (props.notes.length === 0) {
     return (
-      <div class="qf-empty">
-        <div class="qf-empty__title">{props.emptyTitle}</div>
-        <div class="qf-empty__body">{props.emptyBody}</div>
+      <div class="qf-empty-state">
+        <div class="qf-empty-state__title">{props.emptyTitle}</div>
+        <div class="qf-empty-state__body">{props.emptyBody}</div>
       </div>
     );
   }

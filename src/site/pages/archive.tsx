@@ -27,13 +27,13 @@ export function ArchivePage(props: ArchivePageProps) {
       <div class="qf-page-header">
         <div>
           <h1 class="qf-page-header__title">{t.archive}</h1>
-          <p class="qf-page-header__subtitle">{t.postCount(index.posts.length)}</p>
+          <p class="qf-page-header__desc">{t.postCount(index.posts.length)}</p>
         </div>
       </div>
       {groups.length === 0 ? (
-        <div class="qf-empty">
-          <div class="qf-empty__title">{t.noPostsTitle}</div>
-          <div class="qf-empty__body">{t.archiveEmptyBody}</div>
+        <div class="qf-empty-state">
+          <div class="qf-empty-state__title">{t.noPostsTitle}</div>
+          <div class="qf-empty-state__body">{t.archiveEmptyBody}</div>
         </div>
       ) : (
         <div class="qf-stack qf-stack--loose">

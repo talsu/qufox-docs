@@ -164,7 +164,7 @@ function transclusionNode(
     children: [
       {
         type: "paragraph",
-        data: { hProperties: { className: ["qf-transclude__source"] } },
+        data: { hProperties: { className: ["qf-embed__source"] } },
         children: [source],
       },
       ...(children as Paragraph[]),
@@ -224,7 +224,7 @@ function linkNode(url: string, text: string): PhrasingContent {
 function unresolvedNode(text: string): Html {
   return {
     type: "html",
-    value: `<a class="qf-link--unresolved" role="link" aria-disabled="true">${escapeHtml(text)}</a>`,
+    value: `<a class="" role="link" aria-disabled="true">${escapeHtml(text)}</a>`,
   };
 }
 

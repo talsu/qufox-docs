@@ -41,7 +41,7 @@ export function PostPage(props: PostPageProps) {
       <div class="qf-page-header">
         <div>
           <h1 class="qf-page-header__title">{note.title}</h1>
-          <p class="qf-page-header__subtitle">
+          <p class="qf-page-header__desc">
             <time datetime={note.date.toISOString()}>{formatDate(note.date)}</time>
           </p>
         </div>

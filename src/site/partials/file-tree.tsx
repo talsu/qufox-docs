@@ -20,9 +20,9 @@ export interface FileTreeProps {
 export function FileTree(props: FileTreeProps) {
   if (props.nodes.length === 0) {
     return (
-      <div class="qf-empty">
-        <div class="qf-empty__title">Nothing to browse</div>
-        <div class="qf-empty__body">Published notes appear here in their folder structure.</div>
+      <div class="qf-empty-state">
+        <div class="qf-empty-state__title">Nothing to browse</div>
+        <div class="qf-empty-state__body">Published notes appear here in their folder structure.</div>
       </div>
     );
   }

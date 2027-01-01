@@ -22,7 +22,7 @@ export function rehypeQfClasses() {
         const wrapper: Element = {
           type: "element",
           tagName: "div",
-          properties: { className: ["qf-table-wrap"] },
+          properties: { className: ["qf-table-group__scroll"] },
           children: [node],
         };
         parent.children[index] = wrapper;

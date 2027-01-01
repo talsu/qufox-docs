@@ -32,12 +32,12 @@ export function remarkUnsupported() {
 
 function unsupportedCalloutHtml(lang: string): string {
   return (
-    `<div class="qf-callout qf-callout--warning">` +
+    `<div class="qf-callout qf-notice--warn">` +
     `<div class="qf-callout__title">` +
     `<span class="qf-callout__icon">` +
     `<svg class="qf-icon qf-icon--sm" aria-hidden="true"><use href="#qf-i-alert"/></svg>` +
     `</span>Unsupported block</div>` +
-    `<div class="qf-callout__body">This <code>${lang}</code> block isn't rendered by qufox-docs yet.</div>` +
+    `<div class="qf-notice__body">This <code>${lang}</code> block isn't rendered by qufox-docs yet.</div>` +
     `</div>`
   );
 }

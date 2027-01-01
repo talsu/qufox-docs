@@ -22,7 +22,7 @@ export function BrowseDrawer(props: BrowseDrawerProps) {
     <>
       <div class="qf-drawer-backdrop" data-tree-backdrop hidden />
       <aside
-        class="qf-drawer qf-drawer--left qf-tree-drawer"
+        class="qf-drawer qf-drawer--start qf-tree-drawer"
         role="dialog"
         aria-label={props.t.browseFiles}
         data-tree-panel
@@ -32,7 +32,7 @@ export function BrowseDrawer(props: BrowseDrawerProps) {
           <h2 class="qf-drawer__title">{props.t.browse}</h2>
           <button
             type="button"
-            class="qf-btn qf-btn--ghost qf-btn--icon"
+            class="qf-button qf-button--ghost qf-button--icon"
             data-tree-close
             aria-label={props.t.close}
           >

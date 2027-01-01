@@ -35,7 +35,7 @@ export function TagPage(props: TagPageProps) {
       <div class="qf-page-header">
         <div>
           <h1 class="qf-page-header__title">#{tag}</h1>
-          <p class="qf-page-header__subtitle">{t.postCount(slugs.length)}</p>
+          <p class="qf-page-header__desc">{t.postCount(slugs.length)}</p>
         </div>
       </div>
       <PostFeed

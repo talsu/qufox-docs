@@ -31,7 +31,7 @@ export function BrowsePage(props: BrowsePageProps) {
       <div class="qf-page-header">
         <div>
           <h1 class="qf-page-header__title">{t.browse}</h1>
-          <p class="qf-page-header__subtitle">{summary(tree)}</p>
+          <p class="qf-page-header__desc">{summary(tree)}</p>
         </div>
       </div>
       <FileTree nodes={tree} href={href} openPaths={topLevel} />

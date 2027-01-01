@@ -129,7 +129,7 @@ export function Document(props: DocumentProps) {
       </head>
       <body>
         {raw(ICONS_SPRITE)}
-        <a class="qf-btn qf-btn--secondary qf-skip" href="#main">
+        <a class="qf-button qf-button--secondary qf-skip" href="#main">
           {t.skipToContent}
         </a>
         <div class="qf-app-shell">
@@ -182,7 +182,7 @@ export function Document(props: DocumentProps) {
           </main>
         </div>
         <button type="button" class="qf-totop" data-to-top aria-label={t.toTop} tabindex={-1}>
-          <svg class="qf-icon qf-icon--md" aria-hidden="true">
+          <svg class="qf-icon" aria-hidden="true">
             <use href="#qf-i-chevron-up" />
           </svg>
         </button>
@@ -213,7 +213,7 @@ function BrowseToggle(props: { t: Messages }) {
   return (
     <button
       type="button"
-      class="qf-btn qf-btn--ghost qf-btn--icon"
+      class="qf-button qf-button--ghost qf-button--icon"
       data-tree-toggle
       aria-label={props.t.browseFiles}
       aria-expanded="false"
@@ -229,7 +229,7 @@ function TocToggle(props: { t: Messages }) {
   return (
     <button
       type="button"
-      class="qf-btn qf-btn--ghost qf-btn--icon"
+      class="qf-button qf-button--ghost qf-button--icon"
       data-toc-toggle
       aria-label={props.t.onThisPage}
       aria-expanded="false"
@@ -260,7 +260,7 @@ function ThemeMenu(props: { t: Messages }) {
     <div class="qf-theme-menu" data-theme-menu>
       <button
         type="button"
-        class="qf-btn qf-btn--ghost qf-btn--icon qf-theme-menu__button"
+        class="qf-button qf-button--ghost qf-button--icon"
         aria-haspopup="menu"
         aria-expanded="false"
         aria-label={t.theme}
