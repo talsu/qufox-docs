@@ -1,4 +1,4 @@
-import type { Element, ElementContent, Root, Text } from "hast";
+import type { Element, ElementContent, Properties, Root, Text } from "hast";
 import { defaultCalloutTitle, resolveCalloutType } from "./callout-icons.js";
 
 // Matches only the first line so it works with or without soft-break splitting.
@@ -6,7 +6,7 @@ const MARKER_PATTERN = /^\[!([^\]]+)\]([+-])?[ \t]*([^\n]*)/;
 
 /**
  * Rewrite Obsidian callout blockquotes (`> [!type] title`) into the design
- * system's qf-callout markup, using `<details>` for foldable callouts. Runs
+ * system's notices, accordions, and quotes. Runs
  * bottom-up so nested callouts transform before their container.
  */
 export function rehypeCallouts() {
@@ -34,6 +34,9 @@ interface Marker {
 }
 
 function toCallout(blockquote: Element): Element | null {
+  // An embed wraps the entire note, including paragraphs that were never quoted.
+  if (blockquote.properties.className?.includes("qf-embed__quote")) return null;
+
   const firstParagraph = blockquote.children.find(
     (node): node is Element => node.type === "element" && node.tagName === "p",
   );
@@ -50,7 +53,7 @@ function toCallout(blockquote: Element): Element | null {
     fold: (match[2] as "+" | "-" | undefined) ?? null,
     title: (match[3] ?? "").trim(),
   };
-  const { canonical, icon } = resolveCalloutType(marker.type);
+  const { canonical, icon, tone } = resolveCalloutType(marker.type);
   const title = marker.title !== "" ? marker.title : defaultCalloutTitle(canonical);
 
   stripMarker(firstParagraph, firstText, match[0].length);
@@ -58,46 +61,48 @@ function toCallout(blockquote: Element): Element | null {
     (node) => node !== firstParagraph || firstParagraph.children.length > 0,
   );
 
-  const titleChildren: ElementContent[] = [iconElement(icon), { type: "text", value: title }];
-  const bodyElement: Element = {
-    type: "element",
-    tagName: "div",
-    properties: { className: ["qf-callout__body"] },
-    children: body,
-  };
-  const classNames = ["qf-callout", `qf-callout--${canonical}`];
+  const label: Text = { type: "text", value: title };
+  // Accordions and neutral notices have no variant for the original icon colour.
+  const svg = element(
+    "svg",
+    {
+      className: ["qf-icon"],
+      ariaHidden: "true",
+      ...(marker.fold || tone === "accent" || tone === "muted"
+        ? { color: `var(--text-${tone})` }
+        : {}),
+    },
+    [element("use", { href: `#${icon}` }, [])],
+  );
 
-  if (marker.fold !== null) {
-    return {
-      type: "element",
-      tagName: "details",
-      properties: { className: classNames, ...(marker.fold === "+" ? { open: true } : {}) },
-      children: [
-        {
-          type: "element",
-          tagName: "summary",
-          properties: { className: ["qf-callout__title"] },
-          children: titleChildren,
-        },
-        bodyElement,
-      ],
-    };
+  if (marker.fold) {
+    return element("div", { className: ["qf-accordion"] }, [
+      element("details", { className: ["qf-accordion__item"], open: marker.fold === "+" }, [
+        element("summary", { className: ["qf-accordion__trigger"] }, [svg, label]),
+        element("div", { className: ["qf-accordion__panel"] }, body),
+      ]),
+    ]);
   }
 
-  return {
-    type: "element",
-    tagName: "div",
-    properties: { className: classNames },
-    children: [
-      {
-        type: "element",
-        tagName: "div",
-        properties: { className: ["qf-callout__title"] },
-        children: titleChildren,
-      },
-      bodyElement,
-    ],
-  };
+  if (tone === "muted") {
+    return element("blockquote", blockquote.properties, [
+      element("p", {}, [svg, { type: "text", value: " " }, element("strong", {}, [label])]),
+      ...body,
+    ]);
+  }
+
+  const className = tone === "accent" ? ["qf-notice"] : ["qf-notice", `qf-notice--${tone}`];
+  return element("div", { className }, [
+    element("span", { className: ["qf-notice__icon"] }, [svg]),
+    element("div", { className: ["qf-notice__body"] }, [
+      element("p", { className: ["qf-notice__title"] }, [label]),
+      ...body,
+    ]),
+  ]);
+}
+
+function element(tagName: string, properties: Properties, children: ElementContent[]): Element {
+  return { type: "element", tagName, properties, children };
 }
 
 /** Drop the consumed `[!type] title` marker from the first paragraph, keeping the body. */
@@ -112,27 +117,4 @@ function stripMarker(paragraph: Element, firstText: Text, consumed: number): voi
   } else {
     firstText.value = remainder;
   }
-}
-
-function iconElement(icon: string): Element {
-  return {
-    type: "element",
-    tagName: "span",
-    properties: { className: ["qf-callout__icon"] },
-    children: [
-      {
-        type: "element",
-        tagName: "svg",
-        properties: { className: ["qf-icon", "qf-icon--sm"], ariaHidden: "true" },
-        children: [
-          {
-            type: "element",
-            tagName: "use",
-            properties: { href: `#${icon}` },
-            children: [],
-          },
-        ],
-      },
-    ],
-  };
 }

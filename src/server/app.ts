@@ -107,6 +107,10 @@ export function createApp(context: AppContext): Hono {
   );
 
   // Assets.
+  // Relative imports do not inherit the version query of the entry script.
+  app.get("/assets/design/js/:file", (c) =>
+    serveEngineAsset(c, `design/js/${c.req.param("file")}`, "no-cache"),
+  );
   app.get("/assets/design/:file", (c) =>
     serveEngineAsset(c, `design/${c.req.param("file")}`, "immutable"),
   );

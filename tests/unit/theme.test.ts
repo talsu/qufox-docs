@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { bundledThemes } from "shiki";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ShikiService } from "../../src/markdown/shiki.js";
 
 const source = readFileSync(
@@ -10,26 +10,31 @@ const source = readFileSync(
   "utf8",
 );
 
-type Listener = (event: Record<string, unknown>) => void;
+class Events extends EventTarget {
+  fire(type: string, props = {}) {
+    return this.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props));
+  }
+}
 
 /** The few element features the theme menu uses. */
-class Fake {
+class Fake extends Events {
   hidden = false;
   readonly attrs: Record<string, string> = {};
-  readonly on: Record<string, Listener> = {};
   constructor(
     readonly page: { activeElement: Fake | null },
     readonly value = "",
     readonly textContent = "",
-  ) {}
+  ) {
+    super();
+  }
   setAttribute(name: string, value: string) {
     this.attrs[name] = value;
   }
   getAttribute(name: string) {
     return this.attrs[name] ?? null;
   }
-  addEventListener(type: string, fn: Listener) {
-    this.on[type] = fn;
+  removeAttribute(name: string) {
+    delete this.attrs[name];
   }
   focus() {
     this.page.activeElement = this;
@@ -37,15 +42,19 @@ class Fake {
 }
 
 /** Run theme.js against the few DOM pieces it touches for the theme. */
-function boot(choice: string, osIsDark: boolean) {
-  const page: { activeElement: Fake | null } = { activeElement: null };
+function boot(choice: string, osIsDark: boolean, loadOverlays?: () => Promise<unknown>) {
+  const page = Object.assign(new Events(), { activeElement: null as Fake | null });
   const dataset: Record<string, string> = { themeChoice: choice, theme: choice };
   const style: Record<string, string> = {};
   const saved: Record<string, string> = {};
-  const onDocument: Record<string, Listener> = {};
+  const setItem = vi.fn((key: string, value: string) => {
+    saved[key] = value;
+  });
   const button = new Fake(page);
   const list = new Fake(page);
   list.hidden = true;
+  list.attrs.popover = "auto";
+  if (loadOverlays) Object.assign(list, { showPopover: vi.fn(), hidePopover: vi.fn() });
   list.attrs["aria-label"] = "Theme";
   const items = [
     new Fake(page, "dark", "Dark"),
@@ -64,23 +73,17 @@ function boot(choice: string, osIsDark: boolean) {
       onOs = fn;
     },
   };
-  runInNewContext(source, {
-    document: {
+  // Control the module's timing without requiring Node's experimental VM modules.
+  runInNewContext(source.replace('import("../design/js/overlays.js")', "loadOverlays()"), {
+    AbortController,
+    loadOverlays,
+    location: { protocol: "https:" },
+    document: Object.assign(page, {
       documentElement: { dataset, style },
-      get activeElement() {
-        return page.activeElement;
-      },
-      addEventListener: (type: string, fn: Listener) => {
-        onDocument[type] = fn;
-      },
       querySelector: () => null,
       querySelectorAll: (query: string) => (query === "[data-theme-menu]" ? [menu] : []),
-    },
-    localStorage: {
-      setItem: (key: string, value: string) => {
-        saved[key] = value;
-      },
-    },
+    }),
+    localStorage: { setItem },
     matchMedia: () => media,
   });
   return {
@@ -91,10 +94,10 @@ function boot(choice: string, osIsDark: boolean) {
     button,
     list,
     items,
-    onDocument,
+    setItem,
     pick(value: string) {
-      button.on.click?.({});
-      items.find((item) => item.value === value)?.on.click?.({});
+      button.fire("click");
+      items.find((item) => item.value === value)?.fire("click");
     },
     setOs(dark: boolean) {
       media.matches = dark;
@@ -138,8 +141,8 @@ describe("theme choice", () => {
 
   it("opens on the current choice, moves with the arrows, and gives focus back", () => {
     const site = boot("light", false);
-    const press = (key: string) => site.list.on.keydown?.({ key, preventDefault: () => {} });
-    site.button.on.click?.({});
+    const press = (key: string) => site.list.fire("keydown", { key });
+    site.button.fire("click");
     expect(site.list.hidden).toBe(false);
     expect(site.page.activeElement?.value).toBe("light");
     press("ArrowDown");
@@ -148,14 +151,98 @@ describe("theme choice", () => {
     press("ArrowUp");
     expect(site.page.activeElement?.value).toBe("system");
 
-    site.onDocument.keydown?.({ key: "Escape" });
+    site.page.fire("keydown", { key: "Escape" });
     expect(site.list.hidden).toBe(true);
     expect(site.page.activeElement).toBe(site.button);
     expect(site.saved).toEqual({});
 
-    site.button.on.click?.({});
-    site.onDocument.pointerdown?.({ target: null });
+    site.button.fire("click");
+    site.page.fire("pointerdown");
     expect(site.list.hidden).toBe(true);
+  });
+
+  it("opens and navigates immediately while the overlay module is pending", () => {
+    const site = boot("light", true, () => new Promise(() => {}));
+    site.button.fire("click");
+    expect(site.page.activeElement?.value).toBe("light");
+    expect(site.list.getAttribute("popover")).toBeNull();
+    expect(site.button.attrs["aria-expanded"]).toBe("true");
+    site.list.fire("keydown", { key: "ArrowDown" });
+    expect(site.page.activeElement?.value).toBe("system");
+    site.page.fire("keydown", { key: "Escape" });
+    expect(site.list.hidden).toBe(true);
+    expect(site.page.activeElement).toBe(site.button);
+    expect(site.saved).toEqual({});
+  });
+
+  it("keeps the keyboard menu usable after an import failure", async () => {
+    const load = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    const site = boot("light", true, load);
+    await Promise.resolve();
+    expect(load).toHaveBeenCalledOnce();
+    expect(site.list.getAttribute("popover")).toBeNull();
+    site.button.fire("keydown", { key: "ArrowDown" });
+    expect(site.page.activeElement?.value).toBe("light");
+    site.list.fire("keydown", { key: "Home" });
+    expect(site.page.activeElement?.value).toBe("dark");
+    site.page.activeElement?.fire("click");
+    expect(site.setItem).toHaveBeenCalledExactlyOnceWith("qufox-theme", "dark");
+    expect(site.list.hidden).toBe(true);
+    expect(site.page.activeElement).toBe(site.button);
+  });
+
+  it("finishes an open menu interaction before switching to the native popover", async () => {
+    const connectOverlays = vi.fn();
+    const site = boot("light", true, async () => ({ connectOverlays }));
+    site.button.fire("click");
+    site.list.fire("keydown", { key: "ArrowUp" });
+    await Promise.resolve();
+    expect(site.list.getAttribute("popover")).toBeNull();
+    expect(site.list.hidden).toBe(false);
+    expect(site.page.activeElement?.value).toBe("dark");
+    site.list.fire("keydown", { key: "ArrowUp" });
+    expect(site.page.activeElement?.value).toBe("system");
+    expect(site.saved).toEqual({});
+    site.page.activeElement?.fire("click");
+    expect(site.setItem).toHaveBeenCalledExactlyOnceWith("qufox-theme", "system");
+    expect(site.page.activeElement).toBe(site.button);
+    expect(site.button.attrs["aria-expanded"]).toBe("false");
+    expect(connectOverlays).toHaveBeenCalledOnce();
+    expect(site.list.getAttribute("popover")).toBe("auto");
+    expect(site.list.hidden).toBe(false);
+  });
+
+  it("does not re-open the native menu on the click that closes the fallback", async () => {
+    const site = boot("dark", false, async () => ({ connectOverlays: vi.fn() }));
+    site.button.fire("click");
+    await Promise.resolve();
+    expect(site.button.fire("click")).toBe(false);
+    expect(site.button.attrs["aria-expanded"]).toBe("false");
+    expect(site.list.getAttribute("popover")).toBe("auto");
+    expect(site.button.fire("click")).toBe(true);
+  });
+
+  it("leaves navigation to Qufox and saves each native selection once", async () => {
+    const connectOverlays = vi.fn();
+    const site = boot("light", true, async () => ({ connectOverlays }));
+    await Promise.resolve();
+    expect(connectOverlays).toHaveBeenCalledOnce();
+    expect(site.list.getAttribute("popover")).toBe("auto");
+    expect(site.button.fire("click")).toBe(true);
+    expect(site.list.hidden).toBe(false);
+    site.list.fire("toggle", { newState: "open" });
+    expect(site.button.attrs["aria-expanded"]).toBe("true");
+    expect(site.list.fire("keydown", { key: "ArrowDown" })).toBe(true);
+    expect(site.page.activeElement).toBeNull();
+    site.items[0]?.fire("click");
+    expect(site.setItem).toHaveBeenCalledExactlyOnceWith("qufox-theme", "dark");
+    expect(site.page.activeElement).toBe(site.button);
+    site.list.fire("toggle", { newState: "closed" });
+    expect(site.button.attrs["aria-expanded"]).toBe("false");
+    site.page.fire("pointerdown");
+    expect(site.list.hidden).toBe(false);
   });
 });
 
@@ -171,10 +258,10 @@ describe("code colors", () => {
     return (hi + 0.05) / (lo + 0.05);
   };
 
-  // Surfaces are the design system's --bg-code in each theme.
+  // Code sits on white in reading mode, on --surface-sunken at night.
   it.each([
-    ["light", "#F4F1FA"],
-    ["dark", "#0E0C2A"],
+    ["light", "#FFFFFF"],
+    ["dark", "#0B0A1E"],
   ] as const)("keeps comments and keywords readable in %s", async (mode, surface) => {
     const theme = (await bundledThemes[ShikiService.themes[mode]]()).default;
     for (const scope of ["comment", "keyword", "string", "constant", "entity.name.function"]) {

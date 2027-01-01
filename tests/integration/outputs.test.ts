@@ -137,18 +137,18 @@ describe("head metadata", () => {
 describe("feed entries and the side column", () => {
   it("renders each post as a story with its lead image and tags", async () => {
     const html = await (await site.app.request("/")).text();
-    expect(html).toContain("qf-story qf-story--stretched qf-story--pictured");
+    expect(html).toContain('<article class="qf-story"><img class="qf-story__media"');
     expect(html).toContain('class="qf-story__media" src="/assets/vault/attachments/fox.png"');
     expect(html).toContain('<a class="qf-tag" href="/tags/intro">');
   });
 
   it("lists tags, years, and the feed beside the home feed", async () => {
     const html = await (await site.app.request("/")).text();
-    expect(html).toContain("qf-twocol__aside qf-aside");
+    expect(html).toContain('<aside class="qf-two-col__aside"');
     expect(html).toContain('href="/archive#y2026"');
     expect(html).toContain('href="/feed.xml"');
     const archive = await (await site.app.request("/archive")).text();
-    expect(archive).toContain('<h2 id="y2026">');
+    expect(archive).toMatch(/<h2 [^>]*id="y2026">2026<\/h2>/);
   });
 
   it("uses a post's lead image for link previews", async () => {
@@ -163,12 +163,66 @@ describe("feed entries and the side column", () => {
 });
 
 describe("interface language", () => {
+  it("keeps Markdown heading fragments distinct from navigation targets", async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "qufox-headings-")));
+    try {
+      const names = [
+        "Docs Theme",
+        "Docs Toc",
+        "Docs Tree",
+        "Docs Tree Title",
+        "Docs Toc Title",
+        "Main",
+      ];
+      writeFileSync(join(dir, "note.md"), `# Note\n\n${names.map((n) => `## ${n}`).join("\n\n")}`);
+      const config = await resolveConfig({ mode: "serve", cwd: dir, contentDir: dir, env: {} });
+      const site = await createServer(config, { watch: false });
+      const html = await (await site.app.request("/note")).text();
+      for (const name of names) {
+        const id = name.toLowerCase().replaceAll(" ", "-");
+        expect(html.split(` id="${id}"`).length, id).toBe(2);
+        expect(html).toContain(`<h2 id="${id}">`);
+        expect(html).toContain(`href="#${id}" data-toc-link`);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  it("localizes external link announcements in the article without polluting its outline", async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "qufox-links-")));
+    try {
+      writeFileSync(join(dir, "note.md"), "# 글\n\n## [도움말](https://example.com/)\n\n## 설치");
+      const config = await resolveConfig({
+        mode: "serve",
+        cwd: dir,
+        contentDir: dir,
+        env: {},
+        overrides: { site: { locale: "ko" } },
+      });
+      const app = await createServer(config, { watch: false });
+      const html = await (await app.app.request("/note")).text();
+      expect(html).toContain(" (새 탭에서 열림)");
+      expect(html).not.toContain("opens in a new tab");
+      expect(html).toMatch(/data-toc-link[^>]*>도움말<\/a>/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
   it("follows site.locale and falls back to English", async () => {
     const korean = await serveFixture({ site: { locale: "ko-KR" } });
     const html = await (await korean.app.request("/")).text();
     expect(html).toContain('<html lang="ko-KR">');
     expect(html).toContain(">보관함</a>");
     expect(html).toContain("본문으로 건너뛰기");
+    const tree = await (await korean.app.request("/browse")).text();
+    expect(tree).toMatch(/글 \d+개, 최상위 폴더 \d+개/);
+    expect(tree).not.toContain("top-level");
+    for (const path of ["/", "/tags"]) {
+      const page = await (await korean.app.request(path)).text();
+      expect(page).toContain(
+        '#intro <span class="qf-tag__count">1<span class="qf-visually-hidden">편</span>',
+      );
+    }
     expect(await (await korean.app.request("/nope")).text()).toContain("찾는 페이지가 없습니다");
 
     const english = await (await bare.app.request("/")).text();
@@ -186,9 +240,14 @@ describe("brand fonts", () => {
 
     const css = await site.app.request("/assets/fonts/fonts.css");
     expect(css.status).toBe(200);
-    expect(await css.text()).toContain('font-family: "Geist Mono"');
+    const fonts = await css.text();
+    expect(fonts).toContain("Geist Mono");
+    expect(fonts).toContain("Pretendard Variable");
+    for (const [, file] of fonts.matchAll(/url\(\.\/([^)]+\.woff2)\)/g)) {
+      expect((await site.app.request(`/assets/fonts/${file}`)).status, file).toBe(200);
+    }
 
-    const font = await site.app.request("/assets/fonts/geist-mono-latin.woff2");
+    const font = await site.app.request("/assets/fonts/GeistMono-wght.latin.woff2");
     expect(font.status).toBe(200);
     expect(font.headers.get("content-type")).toBe("font/woff2");
     expect(font.headers.get("cache-control")).toContain("immutable");

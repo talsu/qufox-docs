@@ -32,25 +32,27 @@ export function TagPage(props: TagPageProps) {
       container="reading"
       tree={noteTree(index)}
     >
-      <div class="qf-page-header">
-        <div>
-          <h1 class="qf-page-header__title">#{tag}</h1>
-          <p class="qf-page-header__subtitle">{t.postCount(slugs.length)}</p>
-        </div>
+      <div class="qf-stack qf-stack--loose">
+        <header class="qf-page-header">
+          <div class="qf-page-header__text">
+            <h1 class="qf-page-header__title">#{tag}</h1>
+            <p class="qf-page-header__desc">{t.postCount(slugs.length)}</p>
+          </div>
+        </header>
+        <PostFeed
+          notes={posts}
+          index={index}
+          href={href}
+          emptyTitle={t.noTagPostsTitle}
+          emptyBody={t.noTagPostsBody}
+        />
+        <Pagination
+          page={slice.page}
+          totalPages={slice.totalPages}
+          t={t}
+          pageHref={(n) => (n === 1 ? href(`tags/${tag}`) : href(`tags/${tag}/page/${n}`))}
+        />
       </div>
-      <PostFeed
-        notes={posts}
-        index={index}
-        href={href}
-        emptyTitle={t.noTagPostsTitle}
-        emptyBody={t.noTagPostsBody}
-      />
-      <Pagination
-        page={slice.page}
-        totalPages={slice.totalPages}
-        t={t}
-        pageHref={(n) => (n === 1 ? href(`tags/${tag}`) : href(`tags/${tag}/page/${n}`))}
-      />
     </Document>
   );
 }

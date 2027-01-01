@@ -37,41 +37,45 @@ export function PostPage(props: PostPageProps) {
       currentSlug={note.slug}
       openPaths={new Set(ancestorPaths(note.relPath))}
     >
-      <Breadcrumb note={note} index={index} href={href} t={t} />
-      <div class="qf-page-header">
-        <div>
-          <h1 class="qf-page-header__title">{note.title}</h1>
-          <p class="qf-page-header__subtitle">
-            <time datetime={note.date.toISOString()}>{formatDate(note.date)}</time>
-          </p>
-        </div>
-      </div>
-      {note.tags.length > 0 ? (
-        <div class="qf-cluster qf-cluster--tight qf-post-tags">
-          {note.tags.slice(0, HEADER_TAGS).map((tag) => (
-            <a class="qf-tag" href={href(`tags/${tag}`)}>
-              #{tag}
-            </a>
-          ))}
-          {note.tags.length > HEADER_TAGS ? (
-            <a class="qf-tag" href="#all-tags">
-              +{note.tags.length - HEADER_TAGS}
-            </a>
+      <div class="qf-stack qf-stack--loose">
+        <div class="qf-stack qf-stack--tight">
+          <header class="qf-page-header">
+            <div class="qf-page-header__text">
+              <Breadcrumb note={note} index={index} href={href} t={t} />
+              <h1 class="qf-page-header__title">{note.title}</h1>
+              <p class="qf-page-header__desc">
+                <time datetime={note.date.toISOString()}>{formatDate(note.date)}</time>
+              </p>
+            </div>
+          </header>
+          {note.tags.length > 0 ? (
+            <div class="qf-cluster qf-cluster--tight" data-post-tags="header">
+              {note.tags.slice(0, HEADER_TAGS).map((tag) => (
+                <a class="qf-tag" href={href(`tags/${tag}`)}>
+                  #{tag}
+                </a>
+              ))}
+              {note.tags.length > HEADER_TAGS ? (
+                <a class="qf-tag" href="#all-tags">
+                  +{note.tags.length - HEADER_TAGS}
+                </a>
+              ) : null}
+            </div>
           ) : null}
         </div>
-      ) : null}
-      <article class={proseClasses}>{raw(page.html)}</article>
-      {note.tags.length > HEADER_TAGS ? (
-        <div class="qf-cluster qf-cluster--tight qf-post-tags-all" id="all-tags">
-          {note.tags.map((tag) => (
-            <a class="qf-tag" href={href(`tags/${tag}`)}>
-              #{tag}
-            </a>
-          ))}
-        </div>
-      ) : null}
-      <Backlinks note={note} index={index} href={href} t={t} />
-      <PrevNext note={note} index={index} href={href} t={t} />
+        <article class={proseClasses}>{raw(page.html)}</article>
+        {note.tags.length > HEADER_TAGS ? (
+          <div class="qf-cluster qf-cluster--tight" data-post-tags="all" id="all-tags">
+            {note.tags.map((tag) => (
+              <a class="qf-tag" href={href(`tags/${tag}`)}>
+                #{tag}
+              </a>
+            ))}
+          </div>
+        ) : null}
+        <Backlinks note={note} index={index} href={href} t={t} />
+        <PrevNext note={note} index={index} href={href} t={t} />
+      </div>
     </Document>
   );
 }

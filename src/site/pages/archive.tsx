@@ -24,37 +24,49 @@ export function ArchivePage(props: ArchivePageProps) {
 
   return (
     <Document config={config} href={href} title={t.archive} path="archive" tree={noteTree(index)}>
-      <div class="qf-page-header">
-        <div>
-          <h1 class="qf-page-header__title">{t.archive}</h1>
-          <p class="qf-page-header__subtitle">{t.postCount(index.posts.length)}</p>
-        </div>
+      <div class="qf-stack qf-stack--loose">
+        <header class="qf-page-header">
+          <div class="qf-page-header__text">
+            <h1 class="qf-page-header__title">{t.archive}</h1>
+            <p class="qf-page-header__desc">{t.postCount(index.posts.length)}</p>
+          </div>
+        </header>
+        {groups.length === 0 ? (
+          <div class="qf-empty-state">
+            <h2 class="qf-empty-state__title">{t.noPostsTitle}</h2>
+            <p class="qf-empty-state__body">{t.archiveEmptyBody}</p>
+          </div>
+        ) : (
+          <div class="qf-stack qf-stack--loose">
+            {groups.map((group, i) => (
+              <section class="qf-stack">
+                {i > 0 ? <hr class="qf-divider" /> : null}
+                <h2 class="qf-text qf-text--heading" id={`y${group.year}`}>
+                  {group.year}
+                </h2>
+                <ul class="qf-list">
+                  {group.notes.map((note, n) => (
+                    <li class="qf-list__item">
+                      <span class="qf-list__text">
+                        <a
+                          class="qf-list__title"
+                          href={href(note.slug)}
+                          aria-describedby={`date-${group.year}-${n}`}
+                        >
+                          {note.title}
+                        </a>
+                      </span>
+                      <span class="qf-list__trailing" id={`date-${group.year}-${n}`}>
+                        <time datetime={note.date.toISOString()}>{monthDay(note.date)}</time>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
       </div>
-      {groups.length === 0 ? (
-        <div class="qf-empty">
-          <div class="qf-empty__title">{t.noPostsTitle}</div>
-          <div class="qf-empty__body">{t.archiveEmptyBody}</div>
-        </div>
-      ) : (
-        <div class="qf-stack qf-stack--loose">
-          {groups.map((group, i) => (
-            <section>
-              {i > 0 ? <hr class="qf-divider" /> : null}
-              <h2 id={`y${group.year}`}>{group.year}</h2>
-              <ul class="qf-list">
-                {group.notes.map((note) => (
-                  <li class="qf-list__item qf-list__item--interactive">
-                    <a class="qf-list__text" href={href(note.slug)}>
-                      {note.title}
-                    </a>
-                    <span class="qf-list__trailing">{monthDay(note.date)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
     </Document>
   );
 }

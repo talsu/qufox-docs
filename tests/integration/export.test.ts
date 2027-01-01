@@ -56,8 +56,9 @@ describe("static export", () => {
 
   it("copies referenced attachments and the design system", () => {
     expect(existsSync(join(outDir, "assets/vault/attachments/fox.png"))).toBe(true);
-    expect(existsSync(join(outDir, "assets/design/tokens.css"))).toBe(true);
-    expect(existsSync(join(outDir, "assets/fonts/geist-mono-latin.woff2"))).toBe(true);
+    expect(existsSync(join(outDir, "assets/design/core.css"))).toBe(true);
+    expect(existsSync(join(outDir, "assets/fonts/GeistMono-wght.latin.woff2"))).toBe(true);
+    expect(existsSync(join(outDir, "assets/design/js/overlays.js"))).toBe(true);
     expect(existsSync(join(outDir, "assets/app/theme.js"))).toBe(true);
   });
 
@@ -83,7 +84,7 @@ describe("static export with a base path", () => {
     const { outDir } = await build({ build: { basePath: "/blog/" } });
     const html = readFileSync(join(outDir, "index.html"), "utf8");
     expect(html).toContain('content="/blog/"');
-    expect(html).toContain('href="/blog/assets/design/tokens.css');
+    expect(html).toContain('href="/blog/assets/design/core.css');
     expect(html).toContain('href="/blog/archive"');
     expect(html).not.toMatch(/href="\/(guides|tags|archive)\//);
   });

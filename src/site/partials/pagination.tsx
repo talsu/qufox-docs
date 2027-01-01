@@ -15,36 +15,63 @@ export function Pagination(props: {
   return (
     <nav aria-label={t.pagination}>
       <ul class="qf-pagination">
-        {page > 1 ? (
+        <PageArrow
+          href={page > 1 ? pageHref(page - 1) : undefined}
+          label={t.previousPage}
+          side="prev"
+        />
+        {pages.map((n) => (
           <li>
-            <a class="qf-pagination__item" href={pageHref(page - 1)} aria-label={t.previousPage}>
-              ‹
-            </a>
-          </li>
-        ) : null}
-        {pages.map((n) =>
-          n === page ? (
-            <li>
+            {n === page ? (
               <span class="qf-pagination__item" aria-current="page">
                 {n}
               </span>
-            </li>
-          ) : (
-            <li>
-              <a class="qf-pagination__item" href={pageHref(n)}>
+            ) : (
+              <a class="qf-pagination__item" href={pageHref(n)} aria-label={`${t.pagination} ${n}`}>
                 {n}
               </a>
-            </li>
-          ),
-        )}
-        {page < totalPages ? (
-          <li>
-            <a class="qf-pagination__item" href={pageHref(page + 1)} aria-label={t.nextPage}>
-              ›
-            </a>
+            )}
+          </li>
+        ))}
+        {totalPages > 5 ? (
+          <li class="qf-pagination__status">
+            {page} / {totalPages}
           </li>
         ) : null}
+        <PageArrow
+          href={page < totalPages ? pageHref(page + 1) : undefined}
+          label={t.nextPage}
+          side="next"
+        />
       </ul>
     </nav>
+  );
+}
+
+/** The narrow layout always keeps the first and last items on either side of the counter. */
+function PageArrow({ href, label, side }: { href?: string; label: string; side: "prev" | "next" }) {
+  const icon = (
+    <svg class="qf-icon qf-icon--sm" aria-hidden="true">
+      <use href={side === "prev" ? "#qf-i-chevron-left" : "#qf-i-chevron-right"} />
+    </svg>
+  );
+  return (
+    <li>
+      {href === undefined ? (
+        <button
+          class="qf-pagination__item"
+          type="button"
+          disabled
+          aria-disabled="true"
+          aria-label={label}
+        >
+          {icon}
+        </button>
+      ) : (
+        <a class="qf-pagination__item" href={href} aria-label={label} rel={side}>
+          {icon}
+        </a>
+      )}
+    </li>
   );
 }

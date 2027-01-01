@@ -5,12 +5,14 @@ export function NotFoundPage(props: PageContext) {
   const t = messagesFor(props.config.site.locale);
   return (
     <Document config={props.config} href={props.href} title={t.notFoundTitle}>
-      <div class="qf-empty">
-        <div class="qf-empty__title">{t.notFoundTitle}</div>
-        <div class="qf-empty__body">{t.notFoundBody}</div>
-        <a class="qf-btn qf-btn--primary qf-btn--sm" href={props.href("")}>
-          {t.backHome}
-        </a>
+      <div class="qf-empty-state">
+        <h1 class="qf-empty-state__title">{t.notFoundTitle}</h1>
+        <p class="qf-empty-state__body">{t.notFoundBody}</p>
+        <div class="qf-empty-state__actions">
+          <a class="qf-button qf-button--primary" href={props.href("")}>
+            {t.backHome}
+          </a>
+        </div>
       </div>
     </Document>
   );

@@ -9,6 +9,10 @@ export interface Messages {
   tags: string;
   archive: string;
   browseFiles: string;
+  treeSummary: (notes: number, folders: number) => string;
+  emptyTree: string;
+  emptyTreeBody: string;
+  newTab: string;
   files: string;
   onThisPage: string;
   close: string;
@@ -26,6 +30,7 @@ export interface Messages {
   allTags: string;
   byYear: string;
   postCount: (count: number) => string;
+  postUnit: (count: number) => string;
   tagCount: (count: number) => string;
   moreTags: (count: number) => string;
   noPostsTitle: string;
@@ -54,6 +59,12 @@ const en: Messages = {
   tags: "Tags",
   archive: "Archive",
   browseFiles: "Browse files",
+  treeSummary: (notes, folders) =>
+    `${notes} ${notes === 1 ? "note" : "notes"}` +
+    (folders ? ` in ${folders} top-level ${folders === 1 ? "folder" : "folders"}` : ""),
+  emptyTree: "Nothing to browse",
+  emptyTreeBody: "Published notes appear here in their folder structure.",
+  newTab: " (opens in a new tab)",
   files: "Files",
   onThisPage: "On this page",
   close: "Close",
@@ -71,6 +82,7 @@ const en: Messages = {
   allTags: "All tags",
   byYear: "By year",
   postCount: (count) => `${count} ${count === 1 ? "post" : "posts"}`,
+  postUnit: (count) => (count === 1 ? " post" : " posts"),
   tagCount: (count) => `${count} ${count === 1 ? "tag" : "tags"}`,
   moreTags: (count) => `+${count}`,
   noPostsTitle: "No posts yet",
@@ -99,6 +111,10 @@ const ko: Messages = {
   tags: "태그",
   archive: "보관함",
   browseFiles: "파일 둘러보기",
+  treeSummary: (notes, folders) => `글 ${notes}개${folders ? `, 최상위 폴더 ${folders}개` : ""}`,
+  emptyTree: "아직 글이 없습니다",
+  emptyTreeBody: "공개한 글을 폴더별로 볼 수 있습니다.",
+  newTab: " (새 탭에서 열림)",
   files: "파일",
   onThisPage: "이 글의 목차",
   close: "닫기",
@@ -116,6 +132,7 @@ const ko: Messages = {
   allTags: "모든 태그",
   byYear: "연도별",
   postCount: (count) => `글 ${count}개`,
+  postUnit: () => "편",
   tagCount: (count) => `태그 ${count}개`,
   moreTags: (count) => `+${count}`,
   noPostsTitle: "아직 글이 없습니다",

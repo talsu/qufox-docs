@@ -28,16 +28,16 @@ export function HomePage(props: HomePageProps) {
       container="wide"
       tree={noteTree(index)}
     >
-      <div class="qf-twocol">
-        <div class="qf-twocol__main">
-          <div class="qf-page-header">
-            <div>
+      <div class="qf-two-col">
+        <div class="qf-two-col__main qf-stack qf-stack--loose">
+          <header class="qf-page-header">
+            <div class="qf-page-header__text">
               <h1 class="qf-page-header__title">{config.site.title}</h1>
               {config.site.description !== "" ? (
-                <p class="qf-page-header__subtitle">{config.site.description}</p>
+                <p class="qf-page-header__desc">{config.site.description}</p>
               ) : null}
             </div>
-          </div>
+          </header>
           <PostFeed
             notes={posts}
             index={index}
