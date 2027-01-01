@@ -2,6 +2,7 @@ import type { Element, Root } from "hast";
 import { toString as hastToString } from "hast-util-to-string";
 import { SKIP, visit } from "unist-util-visit";
 import type { VFile } from "vfile";
+import { messagesFor } from "../site/i18n.js";
 import type { TocEntry } from "../types.js";
 import type { ShikiService } from "./shiki.js";
 
@@ -10,31 +11,36 @@ import type { ShikiService } from "./shiki.js";
  * constructs Prose cannot style from bare semantics, and collect the
  * table of contents.
  */
-export function rehypeQfClasses() {
+export function rehypeQfClasses(locale: string) {
+  const lang = /^ko(?:-|$)/i.test(locale) ? "ko" : "en";
+  const t = messagesFor(lang);
   return (tree: Root, file: VFile) => {
     const toc: TocEntry[] = [];
 
     stripDuplicateTitle(tree, file);
 
+    // Wrap tables before the content pass so links and images in cells are still visited.
     visit(tree, "element", (node, index, parent) => {
-      if (node.tagName === "table" && parent !== undefined && typeof index === "number") {
-        addClass(node, "qf-table");
-        const wrapper: Element = {
-          type: "element",
-          tagName: "div",
-          properties: { className: ["qf-table-group__scroll"] },
-          children: [node],
-        };
-        parent.children[index] = wrapper;
-        return SKIP;
-      }
+      if (node.tagName !== "table" || parent === undefined || index === undefined) return;
+      parent.children[index] = tableGroup(node, lang);
+      return SKIP;
+    });
 
+    visit(tree, "element", (node) => {
       if (node.tagName === "a") {
         const href = node.properties.href;
-        if (typeof href === "string" && /^https?:\/\//.test(href)) {
-          addClass(node, "qf-link--external");
+        if (typeof href === "string" && /^(?:https?:)?\/\//i.test(href)) {
+          addClass(node, "qf-link");
           node.properties.target = "_blank";
-          node.properties.rel = ["noopener", "noreferrer"];
+          node.properties.rel = [
+            ...new Set([...(node.properties.rel ?? []), "noopener", "noreferrer"]),
+          ];
+          node.children.push({
+            type: "element",
+            tagName: "span",
+            properties: { className: ["qf-visually-hidden"], lang },
+            children: [{ type: "text", value: t.newTab }],
+          });
         }
         return;
       }
@@ -58,6 +64,52 @@ export function rehypeQfClasses() {
     });
 
     file.data.toc = toc;
+  };
+}
+
+/** GFM tables have no caption: name the scroll region from their column headings. */
+function tableGroup(table: Element, lang: string): Element {
+  addClass(table, "qf-table");
+  let caption = "";
+  const columns: string[] = [];
+  for (const child of table.children) {
+    if (child.type !== "element") continue;
+    if (child.tagName === "caption") caption = hastToString(child).trim();
+    if (child.tagName === "thead") {
+      visit(child, "element", (cell) => {
+        if (cell.tagName !== "th") return;
+        cell.properties.scope ??= "col";
+        columns.push(hastToString(cell).trim());
+      });
+    }
+  }
+
+  const { ariaLabel, ariaLabelledBy } = table.properties;
+  return {
+    type: "element",
+    tagName: "section",
+    properties: { className: ["qf-table-group"] },
+    children: [
+      {
+        type: "element",
+        tagName: "div",
+        properties: {
+          className: ["qf-table-group__scroll"],
+          tabIndex: 0,
+          role: "region",
+          ...(ariaLabelledBy?.length
+            ? { ariaLabelledBy }
+            : {
+                ariaLabel:
+                  ariaLabel ||
+                  caption ||
+                  columns.filter(Boolean).join(", ") ||
+                  (lang === "ko" ? "표" : "Table"),
+              }),
+        },
+        children: [table],
+      },
+    ],
   };
 }
 

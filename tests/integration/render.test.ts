@@ -30,7 +30,7 @@ describe("home page", () => {
     const html = await response.text();
     expect(html).toContain('class="qf-app-shell"');
     expect(html).toContain('class="qf-navbar"');
-    expect(html).toContain("qf-story qf-story--stretched");
+    expect(html).toContain('<article class="qf-story"><');
     expect(html).toContain("Hello World");
     expect(html).not.toContain("Draft Note");
   });
@@ -39,6 +39,10 @@ describe("home page", () => {
     const html = await (await site.app.request("/")).text();
     expect(html).toContain('t="dark";r.dataset.themeChoice=t;');
     expect(html).toContain("r.dataset.theme=r.style.colorScheme=t;");
+    expect(html).toContain('popovertarget="docs:theme"');
+    expect(html).toContain('class="qf-skip-link"');
+    expect(html).toContain('class="qf-select" data-brand-select');
+    expect(html).not.toContain("assets/design/tokens.css");
     const items = html.matchAll(/<button[^>]*role="menuitemradio"[^>]*value="(\w+)"/g);
     expect([...items].map((m) => m[1])).toEqual(["dark", "light", "system"]);
   });
@@ -46,7 +50,7 @@ describe("home page", () => {
   it("stamps generator and design-system versions", async () => {
     const html = await (await site.app.request("/")).text();
     expect(html).toMatch(/<meta name="generator" content="qufox-docs \d/);
-    expect(html).toMatch(/<meta name="qufox-design-version" content="\d+\.\d+\.\d+"/);
+    expect(html).toMatch(/<meta name="qufox-design-version" content="1\.\d+\.\d+(?:-beta\.\d+)?"/);
   });
 
   it("inlines the icon sprite so <use> references resolve", async () => {
@@ -135,25 +139,34 @@ describe("post pages", () => {
   it("renders a styled 404 page", async () => {
     const response = await site.app.request("/no/such/page");
     expect(response.status).toBe(404);
-    expect(await response.text()).toContain("qf-empty");
+    expect(await response.text()).toContain("qf-empty-state");
   });
 });
 
 describe("asset routes", () => {
   it("serves the vendored design system", async () => {
-    const response = await site.app.request("/assets/design/tokens.css");
+    const response = await site.app.request("/assets/design/core.css");
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/css");
     expect(response.headers.get("cache-control")).toContain("immutable");
   });
 
-  it("serves and references the vendored icon stylesheet", async () => {
-    const response = await site.app.request("/assets/design/icons.css");
+  it("serves and references the vendored content stylesheet", async () => {
+    const response = await site.app.request("/assets/design/content.css");
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/css");
 
     const html = await (await site.app.request("/")).text();
-    expect(html).toContain("assets/design/icons.css");
+    expect(html).toContain("assets/design/content.css");
+  });
+
+  it("revalidates imported modules even if the browser has an older copy", async () => {
+    for (const name of ["overlays", "shared"]) {
+      const response = await site.app.request(`/assets/design/js/${name}.js`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toContain("javascript");
+      expect(response.headers.get("cache-control")).toBe("no-cache");
+    }
   });
 
   it("serves the engine stylesheet", async () => {
@@ -210,7 +223,7 @@ describe("tag, archive, and pagination routes", () => {
     const response = await site.app.request("/browse");
     expect(response.status).toBe(200);
     const html = await response.text();
-    expect(html).toContain("qf-tree");
+    expect(html).toContain("data-docs-tree");
     expect(html).toContain('href="/guides/setup"'); // note leaf
     expect(html).toContain(">guides<"); // folder row
     expect(html).toContain(">advanced<"); // nested folder
@@ -221,8 +234,9 @@ describe("tag, archive, and pagination routes", () => {
   it("opens the browse drawer on every page, revealing the current note", async () => {
     const html = await (await site.app.request("/guides/advanced/deep-dive")).text();
     expect(html).toContain("data-tree-toggle");
-    expect(html).toContain("data-tree-panel");
-    expect(html).toMatch(/<details class="qf-tree__folder" open[^>]*>[\s\S]*?>guides</);
+    expect(html).toMatch(/<dialog[^>]+data-tree-panel/);
+    expect(html).toContain('aria-controls="docs:tree"');
+    expect(html).toMatch(/<details data-docs-folder[^>]* open[^>]*>[\s\S]*?>guides</);
     expect(html).toMatch(/href="\/guides\/advanced\/deep-dive"[^>]*aria-current="page"/);
   });
 

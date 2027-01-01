@@ -19,38 +19,37 @@ export interface BrowseDrawerProps {
  */
 export function BrowseDrawer(props: BrowseDrawerProps) {
   return (
-    <>
-      <div class="qf-drawer-backdrop" data-tree-backdrop hidden />
-      <aside
-        class="qf-drawer qf-drawer--start qf-tree-drawer"
-        role="dialog"
-        aria-label={props.t.browseFiles}
-        data-tree-panel
-        hidden
-      >
-        <div class="qf-drawer__header">
-          <h2 class="qf-drawer__title">{props.t.browse}</h2>
-          <button
-            type="button"
-            class="qf-button qf-button--ghost qf-button--icon"
-            data-tree-close
-            aria-label={props.t.close}
-          >
-            <svg class="qf-icon qf-icon--sm" aria-hidden="true">
-              <use href="#qf-i-x" />
-            </svg>
-          </button>
-        </div>
-        <nav class="qf-drawer__body" aria-label={props.t.files}>
-          <FileTree
-            nodes={props.nodes}
-            href={props.href}
-            currentSlug={props.currentSlug}
-            openPaths={props.openPaths}
-            linkAttribute="data-tree-link"
-          />
-        </nav>
-      </aside>
-    </>
+    <dialog
+      class="qf-drawer qf-drawer--start"
+      id="docs:tree"
+      aria-labelledby="docs:tree-title"
+      data-tree-panel
+    >
+      <div class="qf-drawer__header">
+        <h2 id="docs:tree-title" class="qf-drawer__title">
+          {props.t.browse}
+        </h2>
+        <button
+          type="button"
+          class="qf-button qf-button--ghost qf-button--icon qf-button--sm"
+          data-tree-close
+          aria-label={props.t.close}
+        >
+          <svg class="qf-icon qf-icon--sm" aria-hidden="true">
+            <use href="#qf-i-x" />
+          </svg>
+        </button>
+      </div>
+      <nav class="qf-drawer__body" aria-label={props.t.files}>
+        <FileTree
+          t={props.t}
+          nodes={props.nodes}
+          href={props.href}
+          currentSlug={props.currentSlug}
+          openPaths={props.openPaths}
+          linkAttribute="data-tree-link"
+        />
+      </nav>
+    </dialog>
   );
 }

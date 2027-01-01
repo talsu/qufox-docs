@@ -28,18 +28,20 @@ export function BrowsePage(props: BrowsePageProps) {
       tree={tree}
       openPaths={topLevel}
     >
-      <div class="qf-page-header">
-        <div>
-          <h1 class="qf-page-header__title">{t.browse}</h1>
-          <p class="qf-page-header__desc">{summary(tree)}</p>
-        </div>
+      <div class="qf-stack qf-stack--loose">
+        <header class="qf-page-header">
+          <div class="qf-page-header__text">
+            <h1 class="qf-page-header__title">{t.browse}</h1>
+            <p class="qf-page-header__desc">{summary(tree, t.treeSummary)}</p>
+          </div>
+        </header>
+        <FileTree t={t} nodes={tree} href={href} openPaths={topLevel} />
       </div>
-      <FileTree nodes={tree} href={href} openPaths={topLevel} />
     </Document>
   );
 }
 
-function summary(tree: TreeNode[]): string {
+function summary(tree: TreeNode[], format: (notes: number, folders: number) => string): string {
   let notes = 0;
   let folders = 0;
   for (const node of tree) {
@@ -50,8 +52,5 @@ function summary(tree: TreeNode[]): string {
       notes += 1;
     }
   }
-  const noteLabel = `${notes} ${notes === 1 ? "note" : "notes"}`;
-  return folders === 0
-    ? noteLabel
-    : `${noteLabel} in ${folders} top-level ${folders === 1 ? "folder" : "folders"}`;
+  return format(notes, folders);
 }

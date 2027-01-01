@@ -26,10 +26,10 @@ export function PrevNext(props: {
   return (
     <nav class="qf-pagination-group" aria-label={t.adjacentPosts}>
       {older !== undefined ? (
-        <PostLink note={older} href={href} eyebrow={t.older} side="prev" />
+        <PostLink note={older} href={href} label={t.older} side="prev" />
       ) : null}
       {newer !== undefined ? (
-        <PostLink note={newer} href={href} eyebrow={t.newer} side="next" />
+        <PostLink note={newer} href={href} label={t.newer} side="next" />
       ) : null}
     </nav>
   );
@@ -38,15 +38,20 @@ export function PrevNext(props: {
 function PostLink(props: {
   note: Note;
   href: PageContext["href"];
-  eyebrow: string;
+  label: string;
   side: "prev" | "next";
 }) {
   return (
     <a
-      class={`qf-pagination-group__link qf-pagination-group__link--${props.side}`}
+      class={
+        props.side === "next"
+          ? "qf-pagination-group__link qf-pagination-group__link--next"
+          : "qf-pagination-group__link"
+      }
       href={props.href(props.note.slug)}
+      rel={props.side}
     >
-      <span class="qf-pagination-group__label">{props.eyebrow}</span>
+      <span class="qf-pagination-group__label">{props.label}</span>
       <span class="qf-pagination-group__title">{props.note.title}</span>
     </a>
   );

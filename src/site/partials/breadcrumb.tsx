@@ -21,26 +21,16 @@ export function Breadcrumb(props: {
     const path = segments.slice(0, i + 1).join("/");
     const target = index.notes.get(path);
     const label = segments[i] ?? path;
-    return target?.published ? (
-      <>
-        <li>
+    return (
+      <li>
+        {target?.published ? (
           <a class="qf-breadcrumb__item" href={href(path)}>
             {target.title}
           </a>
-        </li>
-        <li class="qf-breadcrumb__sep" aria-hidden="true">
-          /
-        </li>
-      </>
-    ) : (
-      <>
-        <li>
+        ) : (
           <span class="qf-breadcrumb__item">{label}</span>
-        </li>
-        <li class="qf-breadcrumb__sep" aria-hidden="true">
-          /
-        </li>
-      </>
+        )}
+      </li>
     );
   });
 
@@ -51,9 +41,6 @@ export function Breadcrumb(props: {
           <a class="qf-breadcrumb__item" href={href("")}>
             {t.home}
           </a>
-        </li>
-        <li class="qf-breadcrumb__sep" aria-hidden="true">
-          /
         </li>
         {crumbs}
         <li>

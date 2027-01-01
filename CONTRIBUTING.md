@@ -23,7 +23,13 @@ node dist/cli.js serve fixtures/vault --open
 | `pnpm typecheck` | Type-check with `tsc --noEmit`. |
 | `pnpm lint` | Lint and format-check with Biome. |
 | `pnpm format` | Apply Biome fixes. |
-| `pnpm sync:design [version]` | Refresh the vendored design system snapshot. |
+| `pnpm sync:design [version]` | Refresh CSS, JS, icons and fonts from the 1.x preview. A version argument checks the published snapshot before writing. |
+
+The sync command never overwrites `src/assets/fonts/fonts.css`. If the upstream
+font sheet changes, review it separately against the committed file, including
+its comments. Keep only `@font-face` rules with local fallback names and local
+WOFF2 subsets, flatten their paths to `./filename.woff2`, then update the
+reviewed file and its test fingerprint together before syncing the binaries.
 
 Before opening a pull request, make sure the full gate is green:
 

@@ -1,9 +1,12 @@
-import { cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { copyFile, cp, lstat, mkdir, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import parseSrcset from "@prettier/parse-srcset";
+import { type DefaultTreeAdapterTypes, parse } from "parse5";
 import pc from "picocolors";
 import { ASSETS_DIR } from "../assets-dir.js";
 import { bootSite, type Site } from "../boot.js";
 import type { ResolvedConfig } from "../config/schema.js";
+import { isSafeRelativePath, resolvePublishedAttachment } from "../content/attachment.js";
 import { createApp } from "../server/app.js";
 import {
   FEED_PATH,
@@ -33,13 +36,19 @@ interface Route {
 
 /** Render the whole site to static files under `config.build.outDir`. */
 export async function exportSite(config: ResolvedConfig): Promise<BuildResult> {
-  const outDir = resolve(config.build.outDir);
-  assertSafeOutDir(outDir, config.contentDirAbs);
+  const requestedDir = resolve(config.build.outDir);
+  assertSafeOutDir(requestedDir, config.contentDirAbs);
 
   const site = await bootSite(config);
   const app = createApp({ ...site });
   const warnings: string[] = [];
 
+  await mkdir(requestedDir, { recursive: true });
+  if ((await lstat(requestedDir)).isSymbolicLink()) {
+    throw new Error(`Refusing to build into a symlink: ${requestedDir}`);
+  }
+  const outDir = await realpath(requestedDir);
+  assertSafeOutDir(outDir, await realpath(config.contentDirAbs));
   await emptyDir(outDir);
 
   const referencedAttachments = new Set<string>();
@@ -52,7 +61,7 @@ export async function exportSite(config: ResolvedConfig): Promise<BuildResult> {
       warnings.push(`${route.request} returned ${response.status}`);
     }
     await writeSite(outDir, route.file, html);
-    collectAttachments(html, referencedAttachments);
+    collectAttachments(html, config, route, referencedAttachments);
   }
 
   // 404 page at the output root (GitHub Pages / Netlify convention).
@@ -60,7 +69,7 @@ export async function exportSite(config: ResolvedConfig): Promise<BuildResult> {
   await writeSite(outDir, "404.html", await notFound.text());
 
   await copyEngineAssets(outDir);
-  const attachments = await copyAttachments(config.contentDirAbs, outDir, referencedAttachments);
+  const attachments = await copyAttachments(config, outDir, referencedAttachments);
 
   const href = siteHref(config);
   const feed = renderFeed(config, site.index, href);
@@ -75,7 +84,7 @@ export async function exportSite(config: ResolvedConfig): Promise<BuildResult> {
   const redirects = await writeRedirectStubs(site, outDir, routes, warnings);
 
   return {
-    outDir,
+    outDir: requestedDir,
     pages: routes.length + 1 + redirects,
     attachments,
     warnings,
@@ -164,31 +173,91 @@ function redirectStub(target: string): string {
   );
 }
 
-const ATTACHMENT_PATTERN = /assets\/vault\/([^"'\s>)]+)/g;
+const ATTACHMENT_ATTRIBUTES = new Set([
+  "a.href",
+  "area.href",
+  "link.href",
+  "img.src",
+  "audio.src",
+  "video.src",
+  "video.poster",
+  "source.src",
+  "track.src",
+]);
 
-function collectAttachments(html: string, into: Set<string>): void {
-  for (const match of html.matchAll(ATTACHMENT_PATTERN)) {
+function documentReferences(html: string) {
+  const urls: string[] = [];
+  let baseHref: string | undefined;
+  function visit(parent: DefaultTreeAdapterTypes.ParentNode) {
+    for (const node of parent.childNodes) {
+      if (!("tagName" in node)) continue;
+      for (const { name, value } of node.attrs) {
+        if (node.tagName === "base" && name === "href") baseHref ??= value;
+        if (ATTACHMENT_ATTRIBUTES.has(`${node.tagName}.${name}`)) urls.push(value);
+        if (name === "srcset" && (node.tagName === "img" || node.tagName === "source")) {
+          // Commas can be part of a URL. Check each candidate like an ordinary src.
+          try {
+            for (const { source } of parseSrcset(value)) urls.push(source.value);
+          } catch {
+            // An empty or malformed srcset must not prevent exporting the fallback src.
+          }
+        }
+      }
+      visit(node);
+    }
+  }
+  visit(parse(html));
+  return { baseHref, urls };
+}
+
+// Without site.url, only accept paths that inherit the document's origin.
+// Use the URL parser for both probes: an explicit host can match one placeholder
+// but never both, even after the parser strips control characters.
+function inheritsOrigin(value: string): boolean {
+  return (
+    URL.parse(value, "https://site.invalid")?.origin === "https://site.invalid" &&
+    URL.parse(value, "http://other.invalid")?.origin === "http://other.invalid"
+  );
+}
+
+function collectAttachments(
+  html: string,
+  config: ResolvedConfig,
+  route: Route,
+  into: Set<string>,
+): void {
+  // Static pages live at slug/index.html, not the server's slashless /slug.
+  const href = siteHref(config);
+  const page = new URL(href(route.file), config.site.url ?? "https://site.invalid");
+  const prefix = new URL(href("assets/vault/"), page).pathname;
+  const { baseHref, urls } = documentReferences(html);
+  if (config.site.url === undefined && baseHref && !inheritsOrigin(baseHref)) return;
+  const base = baseHref ? (URL.parse(baseHref, page) ?? page) : page;
+  for (const value of urls) {
+    const url = URL.parse(value, base);
+    if (url?.origin !== page.origin || !url.pathname.startsWith(prefix)) continue;
+    if (config.site.url === undefined && !inheritsOrigin(value)) continue;
     try {
-      into.add(decodeURIComponent(match[1] ?? "").normalize("NFC"));
+      into.add(decodeURIComponent(url.pathname.slice(prefix.length)).normalize("NFC"));
     } catch {
-      // ignore malformed references
+      // Ignore malformed percent-encoding.
     }
   }
 }
 
 async function copyAttachments(
-  contentDir: string,
+  config: ResolvedConfig,
   outDir: string,
   relPaths: Set<string>,
 ): Promise<number> {
   let copied = 0;
   for (const relPath of relPaths) {
-    const source = resolve(contentDir, relPath);
-    if (!source.startsWith(contentDir)) continue;
-    const dest = join(outDir, "assets", "vault", relPath);
+    const source = await resolvePublishedAttachment(config, relPath);
+    if (source === null) continue;
+    const dest = outputPath(join(outDir, "assets", "vault"), relPath);
     try {
       await mkdir(dirname(dest), { recursive: true });
-      await cp(source, dest);
+      await copyFile(source, dest);
       copied++;
     } catch {
       // A referenced file that no longer exists is skipped silently.
@@ -208,13 +277,17 @@ async function copyEngineAssets(outDir: string): Promise<void> {
 
 /** Empty a directory's contents without removing the directory itself (works on mount points). */
 async function emptyDir(dir: string): Promise<void> {
-  await mkdir(dir, { recursive: true });
   const entries = await readdir(dir);
   await Promise.all(entries.map((entry) => rm(join(dir, entry), { recursive: true, force: true })));
 }
 
+function outputPath(root: string, file: string): string {
+  if (!isSafeRelativePath(file)) throw new Error(`Unsafe output path: ${file}`);
+  return join(root, file);
+}
+
 async function writeSite(outDir: string, file: string, contents: string): Promise<void> {
-  const abs = join(outDir, file);
+  const abs = outputPath(outDir, file);
   await mkdir(dirname(abs), { recursive: true });
   await writeFile(abs, contents);
 }
@@ -227,7 +300,9 @@ function encodePath(slug: string): string {
 }
 
 function assertSafeOutDir(outDir: string, contentDir: string): void {
-  if (outDir === contentDir || contentDir.startsWith(`${outDir}/`) || outDir === resolve("/")) {
+  const rel = relative(outDir, contentDir);
+  const containsVault = !isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`);
+  if (containsVault || dirname(outDir) === outDir) {
     throw new Error(
       `Refusing to build into ${outDir}: it contains or equals the content directory.`,
     );

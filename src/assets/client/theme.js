@@ -26,7 +26,7 @@
     if (root.dataset.themeChoice === "system") applyTheme("system");
   });
   for (const menu of document.querySelectorAll("[data-theme-menu]")) {
-    const button = menu.querySelector(".qf-theme-menu__button");
+    const button = menu.querySelector("[popovertarget]");
     const list = menu.querySelector('[role="menu"]');
     const items = [...list.querySelectorAll('[role="menuitemradio"]')];
     const chosen = () => items.find((item) => item.value === root.dataset.themeChoice) || items[0];
@@ -35,21 +35,42 @@
       const name = list.getAttribute("aria-label");
       button.setAttribute("aria-label", `${name}: ${chosen().textContent.trim()}`);
     };
+    // Use the CSS-positioned menu until Qufox can take over placement and navigation.
+    list.removeAttribute("popover");
+    const fallback = new AbortController();
+    const on = (target, type, fn) => target.addEventListener(type, fn, { signal: fallback.signal });
+    let upgradeOnClose;
     const toggle = (open, restore) => {
       list.hidden = !open;
       button.setAttribute("aria-expanded", String(open));
       if (open) chosen().focus();
-      else if (restore) button.focus();
+      else {
+        if (restore) button.focus({ preventScroll: true });
+        upgradeOnClose?.();
+      }
     };
-    button.addEventListener("click", () => toggle(list.hidden, true));
+    on(button, "click", (event) => {
+      // Closing can restore [popover] before the browser runs this click's default action.
+      event.preventDefault();
+      toggle(list.hidden, true);
+    });
+    on(button, "keydown", (event) => {
+      if (event.key !== "ArrowDown") return;
+      event.preventDefault();
+      event.stopPropagation();
+      toggle(true);
+    });
     for (const item of items) {
       item.addEventListener("click", () => {
         pick(item.value);
         show();
-        toggle(false, true);
+        if (fallback.signal.aborted) {
+          list.hidePopover();
+          button.focus({ preventScroll: true });
+        } else toggle(false, true);
       });
     }
-    list.addEventListener("keydown", (event) => {
+    on(list, "keydown", (event) => {
       const at = items.indexOf(document.activeElement);
       const last = items.length - 1;
       const to = {
@@ -61,15 +82,39 @@
       if (to !== undefined) {
         event.preventDefault();
         items[to].focus();
-      } else if (event.key === "Tab") toggle(false);
+      } else if (event.key === "Tab") {
+        if (upgradeOnClose) event.stopPropagation();
+        toggle(false);
+      }
     });
-    document.addEventListener("keydown", (event) => {
+    on(document, "keydown", (event) => {
       if (event.key === "Escape" && !list.hidden) toggle(false, true);
     });
-    document.addEventListener("pointerdown", (event) => {
+    on(document, "pointerdown", (event) => {
       if (!list.hidden && !menu.contains(event.target)) toggle(false);
     });
     show();
+
+    if (list.showPopover && location.protocol !== "file:") {
+      const upgrade = () => {
+        fallback.abort();
+        list.setAttribute("popover", "auto");
+        list.hidden = false;
+        list.addEventListener("toggle", (event) => {
+          button.setAttribute("aria-expanded", String(event.newState === "open"));
+        });
+      };
+      import("../design/js/overlays.js")
+        .then(({ connectOverlays }) => {
+          connectOverlays();
+          // Never dismiss or move focus out of a menu the reader is using.
+          if (list.hidden) upgrade();
+          else upgradeOnClose = upgrade;
+        })
+        .catch(() => {
+          // Leave the local menu in place when the module is unavailable.
+        });
+    }
   }
 
   // Brand accent.
@@ -83,67 +128,47 @@
     });
   }
 
-  /**
-   * Wire a drawer that is hidden by default: toggled from the navbar, closed by
-   * its close button, its backdrop, Escape, or following a link inside it.
-   * `name` selects the data-attribute family (data-<name>-panel, -backdrop,
-   * -toggle, -close, -link).
-   */
-  const setupDrawer = (name) => {
+  // The browser traps focus and handles Escape. Close before following a
+  // fragment, so the document can scroll to the target behind the dialog.
+  for (const name of ["tree", "toc"]) {
     const panel = document.querySelector(`[data-${name}-panel]`);
-    if (!panel) return;
-    const backdrop = document.querySelector(`[data-${name}-backdrop]`);
-    const toggles = document.querySelectorAll(`[data-${name}-toggle]`);
-
-    const setOpen = (open) => {
-      panel.hidden = !open;
-      if (backdrop) backdrop.hidden = !open;
-      for (const t of toggles) t.setAttribute("aria-expanded", String(open));
-    };
-
-    for (const t of toggles) t.addEventListener("click", () => setOpen(panel.hidden));
-    for (const c of document.querySelectorAll(`[data-${name}-close]`)) {
-      c.addEventListener("click", () => setOpen(false));
-    }
-    for (const link of panel.querySelectorAll(`[data-${name}-link]`)) {
-      link.addEventListener("click", () => setOpen(false));
-    }
-    backdrop?.addEventListener("click", () => setOpen(false));
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !panel.hidden) setOpen(false);
+    const opener = document.querySelector(`[data-${name}-toggle]`);
+    if (!panel || !opener) continue;
+    opener.addEventListener("click", () => {
+      opener.focus({ preventScroll: true });
+      panel.showModal();
+      opener.setAttribute("aria-expanded", "true");
     });
-  };
+    panel.addEventListener("close", () => opener.setAttribute("aria-expanded", "false"));
+    panel.addEventListener("click", (event) => {
+      if (event.target.closest(`[data-${name}-link], [data-${name}-close]`)) panel.close();
+      if (event.target !== panel) return;
+      const rect = panel.getBoundingClientRect();
+      if (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      )
+        panel.close();
+    });
+  }
 
-  // Back-to-top: shown once the reader is a screen down. The page scrolls
-  // inside the app shell's main area, not the window.
-  const scroller = document.querySelector("[data-scroll-root]");
+  const main = document.querySelector("[data-scroll-root]");
   const toTop = document.querySelector("[data-to-top]");
-  if (scroller && toTop) {
-    let ticking = false;
+  if (main && toTop) {
     const look = () => {
-      const show = scroller.scrollTop > scroller.clientHeight;
-      toTop.classList.toggle("is-shown", show);
-      toTop.tabIndex = show ? 0 : -1;
-      ticking = false;
+      toTop.hidden = window.scrollY <= window.innerHeight;
+      toTop.tabIndex = toTop.hidden ? -1 : 0;
     };
-    scroller.addEventListener(
-      "scroll",
-      () => {
-        if (!ticking) {
-          ticking = true;
-          requestAnimationFrame(look);
-        }
-      },
-      { passive: true },
-    );
+    window.addEventListener("scroll", look, { passive: true });
+    window.addEventListener("resize", look);
+    window.addEventListener("pageshow", look);
     toTop.addEventListener("click", () => {
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      scroller.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
-      scroller.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: calm ? "instant" : "smooth" });
+      main.focus({ preventScroll: true });
     });
     look();
   }
-
-  setupDrawer("toc"); // table of contents (right)
-  setupDrawer("tree"); // folder tree (left)
 })();

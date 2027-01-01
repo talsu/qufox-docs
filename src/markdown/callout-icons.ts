@@ -1,13 +1,25 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { ASSETS_DIR } from "../assets-dir.js";
+// Obsidian types belong to Docs: Design 1.0 has no callout manifest.
+// Keep the previous sprite IDs and colour families, including green tips and amber questions.
+const TYPES = {
+  note: { icon: "qf-i-edit", tone: "info" },
+  abstract: { icon: "qf-i-clipboard", tone: "ok" },
+  info: { icon: "qf-i-info", tone: "info" },
+  todo: { icon: "qf-i-check", tone: "info" },
+  tip: { icon: "qf-i-sparkle", tone: "ok" },
+  success: { icon: "qf-i-check-double", tone: "ok" },
+  question: { icon: "qf-i-help", tone: "warn" },
+  warning: { icon: "qf-i-alert", tone: "warn" },
+  failure: { icon: "qf-i-x-circle", tone: "danger" },
+  danger: { icon: "qf-i-alert", tone: "danger" },
+  bug: { icon: "qf-i-bug", tone: "danger" },
+  example: { icon: "qf-i-file-text", tone: "accent" },
+  quote: { icon: "qf-i-quote", tone: "muted" },
+} as const;
 
-interface ComponentsManifest {
-  components: Array<{ name: string; iconMap?: Record<string, string> }>;
-}
+type Canonical = keyof typeof TYPES;
 
 /** Obsidian callout aliases → canonical type (the fixed Obsidian spec). */
-const ALIASES: Record<string, string> = {
+const ALIASES: Record<string, Canonical> = {
   summary: "abstract",
   tldr: "abstract",
   hint: "tip",
@@ -24,40 +36,12 @@ const ALIASES: Record<string, string> = {
   cite: "quote",
 };
 
-const FALLBACK_ICON = "qf-i-info";
-
-let cachedIconMap: Record<string, string> | undefined;
-
-/** Icon sprite id for each callout type, read from the vendored design manifest. */
-function iconMap(): Record<string, string> {
-  if (cachedIconMap === undefined) {
-    try {
-      const manifest = JSON.parse(
-        readFileSync(join(ASSETS_DIR, "design", "components.json"), "utf8"),
-      ) as ComponentsManifest;
-      const callout = manifest.components.find((component) => component.name === "Callout");
-      cachedIconMap = callout?.iconMap ?? {};
-    } catch {
-      cachedIconMap = {};
-    }
-  }
-  return cachedIconMap;
-}
-
-export interface CalloutType {
-  /** Canonical type used for the `qf-callout--*` modifier. */
-  canonical: string;
-  /** Sprite id, e.g. "qf-i-sparkle". */
-  icon: string;
-}
-
-/** Resolve an author-written callout keyword to its canonical type + icon. */
-export function resolveCalloutType(raw: string): CalloutType {
-  const lowered = raw.trim().toLowerCase();
-  const canonical = ALIASES[lowered] ?? lowered;
-  const map = iconMap();
-  const icon = map[canonical] ?? map.note ?? FALLBACK_ICON;
-  return { canonical: canonical in map ? canonical : "note", icon };
+/** Unknown author-supplied keywords (including inherited keys) resolve to a note. */
+export function resolveCalloutType(raw: string) {
+  const key = raw.trim().toLowerCase();
+  const type = Object.hasOwn(ALIASES, key) ? ALIASES[key] : key;
+  const canonical = type && Object.hasOwn(TYPES, type) ? (type as Canonical) : "note";
+  return { canonical, ...TYPES[canonical] };
 }
 
 /** Default title (capitalized type) when the author gives none. */

@@ -1,4 +1,4 @@
-import type { Html, Root } from "mdast";
+import type { Blockquote, Root } from "mdast";
 import { visit } from "unist-util-visit";
 import type { VFile } from "vfile";
 
@@ -24,20 +24,25 @@ export function remarkUnsupported() {
       if (parent === undefined || index === undefined) return;
 
       file.message(`Unsupported "${lang}" block skipped`);
-      const replacement: Html = { type: "html", value: unsupportedCalloutHtml(lang) };
+      // Use the same rendering path as an authored warning, without exposing the source.
+      const replacement: Blockquote = {
+        type: "blockquote",
+        children: [
+          {
+            type: "paragraph",
+            children: [{ type: "text", value: "[!warning] Unsupported block" }],
+          },
+          {
+            type: "paragraph",
+            children: [
+              { type: "text", value: "This " },
+              { type: "inlineCode", value: lang },
+              { type: "text", value: " block isn't rendered by qufox-docs yet." },
+            ],
+          },
+        ],
+      };
       parent.children.splice(index, 1, replacement);
     });
   };
-}
-
-function unsupportedCalloutHtml(lang: string): string {
-  return (
-    `<div class="qf-callout qf-notice--warn">` +
-    `<div class="qf-callout__title">` +
-    `<span class="qf-callout__icon">` +
-    `<svg class="qf-icon qf-icon--sm" aria-hidden="true"><use href="#qf-i-alert"/></svg>` +
-    `</span>Unsupported block</div>` +
-    `<div class="qf-notice__body">This <code>${lang}</code> block isn't rendered by qufox-docs yet.</div>` +
-    `</div>`
-  );
 }

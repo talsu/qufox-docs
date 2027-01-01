@@ -81,9 +81,9 @@ export function Document(props: DocumentProps) {
       ? new URL(props.image, config.site.url).href
       : null;
   const containerClass =
-    props.container === undefined || props.container === "default"
-      ? "qf-container"
-      : `qf-container qf-container--${props.container}`;
+    props.container === "wide"
+      ? "qf-container qf-container--wide"
+      : "qf-container qf-container--narrow";
   const section = props.path?.split("/")[0];
 
   return (
@@ -115,73 +115,91 @@ export function Document(props: DocumentProps) {
         <meta name="qufox-base" content={config.build.basePath} />
         <script>{raw(themeInitScript(config.theme.default, config.theme.brand))}</script>
         <link rel="stylesheet" href={`${href("assets/fonts/fonts.css")}?v=${DS_VERSION}`} />
-        <link rel="stylesheet" href={`${href("assets/design/tokens.css")}?v=${DS_VERSION}`} />
-        <link rel="stylesheet" href={`${href("assets/design/components.css")}?v=${DS_VERSION}`} />
-        <link rel="stylesheet" href={`${href("assets/design/icons.css")}?v=${DS_VERSION}`} />
+        <link rel="stylesheet" href={`${href("assets/design/core.css")}?v=${DS_VERSION}`} />
+        <link rel="stylesheet" href={`${href("assets/design/content.css")}?v=${DS_VERSION}`} />
         <link
           rel="stylesheet"
-          href={`${href("assets/app/engine.css")}?v=${config.engineVersion}`}
+          href={`${href("assets/app/engine.css")}?v=${DS_VERSION}-${config.engineVersion}`}
         />
-        <script defer src={href("assets/app/theme.js")} />
+        <script
+          defer
+          src={`${href("assets/app/theme.js")}?v=${DS_VERSION}-${config.engineVersion}`}
+        />
         {config.mode === "serve" && config.server.liveReload ? (
           <script defer src={href("assets/app/livereload.js")} />
         ) : null}
       </head>
       <body>
         {raw(ICONS_SPRITE)}
-        <a class="qf-button qf-button--secondary qf-skip" href="#main">
+        <a class="qf-skip-link" href="#docs:main">
           {t.skipToContent}
         </a>
         <div class="qf-app-shell">
-          <header class="qf-app-shell__navbar">
-            <nav class="qf-navbar" aria-label={t.navMain}>
-              {props.tree !== undefined ? <BrowseToggle t={t} /> : null}
-              <a class="qf-navbar__brand" href={href("")}>
-                {config.site.title}
-              </a>
-              <div class="qf-navbar__nav">
-                <NavLink href={href("tags")} current={section === "tags"}>
-                  {t.tags}
-                </NavLink>
-                <NavLink href={href("archive")} current={section === "archive"}>
-                  {t.archive}
-                </NavLink>
-              </div>
-              <span class="qf-navbar__spacer" />
-              <div class="qf-cluster qf-cluster--tight">
-                {props.aside !== undefined ? <TocToggle t={t} /> : null}
-                <BrandSelect t={t} />
-                <ThemeMenu t={t} />
-              </div>
-            </nav>
-          </header>
-          <main class="qf-app-shell__main" id="main" tabindex={-1} data-scroll-root>
+          <nav class="qf-navbar" aria-label={t.navMain}>
+            {props.tree !== undefined ? <BrowseToggle t={t} /> : null}
+            <a class="qf-navbar__brand" href={href("")}>
+              <span>{config.site.title}</span>
+            </a>
+            <div class="qf-navbar__nav">
+              <NavLink href={href("tags")} current={section === "tags"}>
+                {t.tags}
+              </NavLink>
+              <NavLink href={href("archive")} current={section === "archive"}>
+                {t.archive}
+              </NavLink>
+            </div>
+            <div class="qf-navbar__actions">
+              {props.aside !== undefined ? <TocToggle t={t} /> : null}
+              <BrandSelect t={t} />
+              <ThemeMenu t={t} />
+            </div>
+          </nav>
+          <main class="qf-app-shell__main" id="docs:main" tabindex={-1} data-scroll-root>
             <div class={containerClass}>{props.children}</div>
             <footer class={`${containerClass} qf-footer`}>
               <p class="qf-footer__note">
                 {config.site.title}
                 {config.site.description !== "" ? ` — ${config.site.description}` : ""}
               </p>
-              <nav class="qf-footer__links" aria-label={t.siteLinks}>
-                <a href={href("tags")}>{t.tags}</a>
-                <a href={href("archive")}>{t.archive}</a>
-                <a href={href("browse")}>{t.browse}</a>
-                {feed !== null ? (
-                  <a href={href(FEED_PATH)}>
-                    <svg class="qf-icon qf-icon--sm" aria-hidden="true">
-                      <use href="#qf-i-rss" />
-                    </svg>
-                    {t.feed}
-                  </a>
-                ) : null}
-                <a href="https://github.com/talsu/qufox-docs" rel="noopener">
-                  {t.poweredBy}
-                </a>
+              <nav aria-label={t.siteLinks}>
+                <ul class="qf-footer__links">
+                  <li>
+                    <a href={href("tags")}>{t.tags}</a>
+                  </li>
+                  <li>
+                    <a href={href("archive")}>{t.archive}</a>
+                  </li>
+                  <li>
+                    <a href={href("browse")}>{t.browse}</a>
+                  </li>
+                  {feed !== null ? (
+                    <li>
+                      <a href={href(FEED_PATH)}>
+                        <svg class="qf-icon qf-icon--sm" aria-hidden="true">
+                          <use href="#qf-i-rss" />
+                        </svg>
+                        {t.feed}
+                      </a>
+                    </li>
+                  ) : null}
+                  <li>
+                    <a href="https://github.com/talsu/qufox-docs" rel="noopener">
+                      {t.poweredBy}
+                    </a>
+                  </li>
+                </ul>
               </nav>
             </footer>
           </main>
         </div>
-        <button type="button" class="qf-totop" data-to-top aria-label={t.toTop} tabindex={-1}>
+        <button
+          type="button"
+          class="qf-floating-button qf-floating-button--quiet"
+          hidden
+          data-to-top
+          aria-label={t.toTop}
+          tabindex={-1}
+        >
           <svg class="qf-icon" aria-hidden="true">
             <use href="#qf-i-chevron-up" />
           </svg>
@@ -214,6 +232,8 @@ function BrowseToggle(props: { t: Messages }) {
     <button
       type="button"
       class="qf-button qf-button--ghost qf-button--icon"
+      aria-controls="docs:tree"
+      aria-haspopup="dialog"
       data-tree-toggle
       aria-label={props.t.browseFiles}
       aria-expanded="false"
@@ -230,6 +250,8 @@ function TocToggle(props: { t: Messages }) {
     <button
       type="button"
       class="qf-button qf-button--ghost qf-button--icon"
+      aria-controls="docs:toc"
+      aria-haspopup="dialog"
       data-toc-toggle
       aria-label={props.t.onThisPage}
       aria-expanded="false"
@@ -243,82 +265,59 @@ function TocToggle(props: { t: Messages }) {
 
 function BrandSelect(props: { t: Messages }) {
   return (
-    <span class="qf-select">
-      <select data-brand-select aria-label={props.t.brandColor}>
-        {BRANDS.map((brand) => (
-          <option value={brand.value}>{brand.label}</option>
-        ))}
-      </select>
-    </span>
+    <select class="qf-select" data-brand-select aria-label={props.t.brandColor}>
+      {BRANDS.map((brand) => (
+        <option value={brand.value}>{brand.label}</option>
+      ))}
+    </select>
   );
 }
 
 /** One icon for the current theme; it opens dark, light, and device. */
 function ThemeMenu(props: { t: Messages }) {
   const { t } = props;
+  const options = [
+    { value: "dark", icon: "moon", label: t.themeDark },
+    { value: "light", icon: "sun", label: t.themeLight },
+    { value: "system", icon: "contrast", label: t.themeSystem },
+  ];
   return (
-    <div class="qf-theme-menu" data-theme-menu>
+    <div data-theme-menu>
       <button
         type="button"
         class="qf-button qf-button--ghost qf-button--icon"
+        popovertarget="docs:theme"
+        aria-label={t.theme}
         aria-haspopup="menu"
         aria-expanded="false"
-        aria-label={t.theme}
       >
-        <svg class="qf-theme-menu__icon" viewBox="0 0 24 24" aria-hidden="true">
-          <mask id="qf-theme-cut">
-            <rect width="24" height="24" fill="white" />
-            <circle class="qf-theme-menu__cut" cx="15" cy="9" r="6.2" fill="black" />
-          </mask>
-          <circle
-            class="qf-theme-menu__disc"
-            cx="12.35"
-            cy="11.65"
-            r="8.9"
-            mask="url(#qf-theme-cut)"
-          />
-          <path
-            class="qf-theme-menu__rays"
-            d="M12 2.4v1.8M12 19.8v1.8M2.4 12h1.8M19.8 12h1.8M5.2 5.2l1.3 1.3M17.5 17.5l1.3 1.3M5.2 18.8l1.3-1.3M17.5 6.5l1.3-1.3"
-          />
-          <g class="qf-theme-menu__half">
-            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.9" />
-            <path d="M12 4a8 8 0 0 1 0 16z" />
-          </g>
-        </svg>
+        <span class="qf-theme-picker__icon">
+          {options.map(({ icon }) => (
+            <svg class="qf-icon" aria-hidden="true">
+              <use href={`#qf-i-${icon}`} />
+            </svg>
+          ))}
+        </span>
       </button>
-      <div class="qf-menu qf-theme-menu__list" role="menu" aria-label={t.theme} hidden>
-        <ThemeItem value="dark" label={t.themeDark}>
-          <use href="#qf-i-moon" />
-        </ThemeItem>
-        <ThemeItem value="light" label={t.themeLight}>
-          <use href="#qf-i-sun" />
-        </ThemeItem>
-        <ThemeItem value="system" label={t.themeSystem}>
-          {/* qf-i-contrast, which the vendored sprite does not have yet. */}
-          <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" />
-          <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" />
-        </ThemeItem>
+      <div class="qf-menu" id="docs:theme" popover="auto" role="menu" aria-label={t.theme} hidden>
+        {options.map(({ value, icon, label }) => (
+          <button
+            type="button"
+            class="qf-menu__item"
+            role="menuitemradio"
+            tabindex={-1}
+            aria-checked="false"
+            data-theme-value={value}
+            value={value}
+          >
+            <svg class="qf-icon qf-icon--sm" aria-hidden="true">
+              <use href={`#qf-i-${icon}`} />
+            </svg>
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
     </div>
-  );
-}
-
-function ThemeItem(props: { value: string; label: string; children?: Child }) {
-  return (
-    <button
-      type="button"
-      class="qf-menu__item"
-      role="menuitemradio"
-      aria-checked="false"
-      tabindex={-1}
-      value={props.value}
-    >
-      <svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true">
-        {props.children}
-      </svg>
-      <span>{props.label}</span>
-    </button>
   );
 }
 

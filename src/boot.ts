@@ -27,6 +27,7 @@ export async function bootSite(config: ResolvedConfig): Promise<Site> {
   const index = buildSiteIndex(scan, config);
   const markdown = new MarkdownRenderer(shiki, {
     breaks: config.markdown.breaks,
+    locale: config.site.locale,
     index,
     href: siteHref(config),
   });

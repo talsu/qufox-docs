@@ -1,4 +1,13 @@
-import type { Html, Image, Paragraph, Parent, PhrasingContent, Root, RootContent } from "mdast";
+import type {
+  Blockquote,
+  Html,
+  Image,
+  Paragraph,
+  Parent,
+  PhrasingContent,
+  Root,
+  RootContent,
+} from "mdast";
 import { findAndReplace } from "mdast-util-find-and-replace";
 import { visit } from "unist-util-visit";
 import type { VFile } from "vfile";
@@ -19,7 +28,7 @@ const WIKILINK_PATTERN = /(!?)\[\[([^\]\n]+?)\]\]/g;
 
 /**
  * Resolve Obsidian wikilinks and embeds against the live site index:
- * transclude note embeds as block quotes, turn media embeds into media
+ * transclude notes with their source, turn media embeds into media
  * elements, and rewrite links (marking unresolved ones distinctly).
  */
 export function remarkWikilinks() {
@@ -45,8 +54,7 @@ export function remarkWikilinks() {
 function resolveMarkdownLinks(tree: Root, context: RenderContext): void {
   visit(tree, "link", (node) => {
     if (node.url === "" || NON_RELATIVE.test(node.url)) return;
-    const className = (node.data?.hProperties as { className?: unknown } | undefined)?.className;
-    if (Array.isArray(className) && className.includes("qf-wikilink")) return;
+    if (node.data?.hProperties?.dataWikilink !== undefined) return;
 
     let decoded = node.url;
     try {
@@ -67,11 +75,8 @@ function resolveMarkdownLinks(tree: Root, context: RenderContext): void {
           slugAnchor(fragment))
         : null;
     node.url = context.href(resolved.slug) + (anchor !== null ? `#${anchor}` : "");
-    const data = (node.data ?? {}) as { hProperties?: Record<string, unknown> };
-    const props = data.hProperties ?? {};
-    props.className = ["qf-wikilink"];
-    data.hProperties = props;
-    node.data = data as typeof node.data;
+    node.data ??= {};
+    node.data.hProperties = { ...node.data.hProperties, ...wikilinkProperties() };
   });
 }
 
@@ -156,18 +161,29 @@ function transclusionNode(
   const source: PhrasingContent = {
     type: "link",
     url: context.href(note.slug),
+    data: { hProperties: { className: ["qf-link"] } },
     children: [{ type: "text", value: note.slug }],
   };
   return {
     type: "blockquote",
-    data: { hProperties: { className: ["qf-transclude"] } },
+    data: { hName: "article", hProperties: { className: ["qf-embed"] } },
     children: [
       {
-        type: "paragraph",
-        data: { hProperties: { className: ["qf-embed__source"] } },
-        children: [source],
+        type: "blockquote",
+        data: { hName: "div", hProperties: { className: ["qf-embed__body"] } },
+        children: [
+          {
+            type: "paragraph",
+            data: { hProperties: { className: ["qf-embed__source"] } },
+            children: [source],
+          },
+          {
+            type: "blockquote",
+            data: { hProperties: { className: ["qf-embed__quote"] } },
+            children: children as Blockquote["children"],
+          },
+        ],
       },
-      ...(children as Paragraph[]),
     ],
   };
 }
@@ -211,12 +227,16 @@ function splitAlias(inner: string): [string, string | undefined] {
   return [inner.slice(0, pipe).trim(), alias === "" ? undefined : alias];
 }
 
+function wikilinkProperties() {
+  return { className: ["qf-link"], dataWikilink: "" };
+}
+
 function linkNode(url: string, text: string): PhrasingContent {
   return {
     type: "link",
     url,
     children: [{ type: "text", value: text }],
-    data: { hProperties: { className: ["qf-wikilink"] } },
+    data: { hProperties: wikilinkProperties() },
   };
 }
 
@@ -224,7 +244,7 @@ function linkNode(url: string, text: string): PhrasingContent {
 function unresolvedNode(text: string): Html {
   return {
     type: "html",
-    value: `<a class="" role="link" aria-disabled="true">${escapeHtml(text)}</a>`,
+    value: `<a class="qf-link" data-wikilink role="link" aria-disabled="true">${escapeHtml(text)}</a>`,
   };
 }
 

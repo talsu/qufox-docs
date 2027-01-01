@@ -25,10 +25,12 @@ export function Backlinks(props: {
       <div class="qf-card__body">
         <ul class="qf-list">
           {sources.map((source) => (
-            <li class="qf-list__item qf-list__item--interactive">
-              <a class="qf-list__text" href={href(source.slug)}>
-                {source.title}
-              </a>
+            <li class="qf-list__item">
+              <span class="qf-list__text">
+                <a class="qf-list__title" href={href(source.slug)}>
+                  {source.title}
+                </a>
+              </span>
             </li>
           ))}
         </ul>

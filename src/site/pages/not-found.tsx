@@ -6,11 +6,13 @@ export function NotFoundPage(props: PageContext) {
   return (
     <Document config={props.config} href={props.href} title={t.notFoundTitle}>
       <div class="qf-empty-state">
-        <div class="qf-empty-state__title">{t.notFoundTitle}</div>
-        <div class="qf-empty-state__body">{t.notFoundBody}</div>
-        <a class="qf-button qf-button--primary qf-button--sm" href={props.href("")}>
-          {t.backHome}
-        </a>
+        <h1 class="qf-empty-state__title">{t.notFoundTitle}</h1>
+        <p class="qf-empty-state__body">{t.notFoundBody}</p>
+        <div class="qf-empty-state__actions">
+          <a class="qf-button qf-button--primary" href={props.href("")}>
+            {t.backHome}
+          </a>
+        </div>
       </div>
     </Document>
   );

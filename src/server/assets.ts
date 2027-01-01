@@ -1,10 +1,9 @@
 import { readFile } from "node:fs/promises";
-import { extname, join, resolve, sep } from "node:path";
+import { extname, join } from "node:path";
 import type { Context } from "hono";
-import picomatch from "picomatch";
 import { ASSETS_DIR } from "../assets-dir.js";
 import type { ResolvedConfig } from "../config/schema.js";
-import { hasHiddenSegment } from "../content/publish.js";
+import { resolvePublishedAttachment } from "../content/attachment.js";
 
 const MIME_TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
@@ -62,23 +61,12 @@ export async function serveVaultAsset(
   config: ResolvedConfig,
   decodedRelPath: string,
 ): Promise<Response> {
-  const relPath = decodedRelPath.normalize("NFC");
-  if (relPath === "" || relPath.includes("\\")) return c.notFound();
-  if (hasHiddenSegment(relPath)) return c.notFound();
-  if (/\.md$/i.test(relPath)) return c.notFound();
-  if (
-    config.publish.exclude.length > 0 &&
-    picomatch(config.publish.exclude, { dot: true })(relPath)
-  ) {
-    return c.notFound();
-  }
-
-  const absPath = resolve(config.contentDirAbs, relPath);
-  if (!absPath.startsWith(config.contentDirAbs + sep)) return c.notFound();
+  const absPath = await resolvePublishedAttachment(config, decodedRelPath);
+  if (absPath === null) return c.notFound();
 
   try {
     const body = await readFile(absPath);
-    const type = MIME_TYPES[extname(absPath).toLowerCase()];
+    const type = MIME_TYPES[extname(decodedRelPath).toLowerCase()];
     if (type !== undefined) {
       c.header("Content-Type", type);
     } else {

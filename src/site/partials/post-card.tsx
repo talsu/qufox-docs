@@ -16,29 +16,31 @@ export function PostCard(props: { note: Note; index: SiteIndex; href: PageContex
   const hidden = note.tags.length - shown.length;
 
   return (
-    <article class={`qf-story${image !== null ? " qf-story--pictured" : ""}`}>
+    <article class="qf-story">
       {image !== null ? (
         <img class="qf-story__media" src={image} alt="" loading="lazy" decoding="async" />
       ) : null}
-      <div class="qf-story__meta">
-        <time datetime={note.date.toISOString()}>{formatDate(note.date)}</time>
-      </div>
-      <h2 class="qf-story__title">
-        <a href={href(note.slug)}>{note.title}</a>
-      </h2>
-      {note.excerpt !== "" ? (
-        <p class="qf-story__summary qf-clamp qf-clamp--3">{note.excerpt}</p>
-      ) : null}
-      {shown.length > 0 ? (
-        <div class="qf-cluster qf-cluster--tight qf-story__sources">
-          {shown.map((tag) => (
-            <a class="qf-tag" href={href(`tags/${tag}`)}>
-              #{tag}
-            </a>
-          ))}
-          {hidden > 0 ? <span class="qf-tag">+{hidden}</span> : null}
+      <div class="qf-story__body">
+        <div class="qf-story__meta">
+          <time datetime={note.date.toISOString()}>{formatDate(note.date)}</time>
         </div>
-      ) : null}
+        <h2 class="qf-story__title">
+          <a href={href(note.slug)}>{note.title}</a>
+        </h2>
+        {note.excerpt !== "" ? (
+          <p class="qf-story__summary qf-text--clamp-long">{note.excerpt}</p>
+        ) : null}
+        {shown.length > 0 ? (
+          <div class="qf-cluster qf-cluster--tight">
+            {shown.map((tag) => (
+              <a class="qf-tag" href={href(`tags/${tag}`)}>
+                #{tag}
+              </a>
+            ))}
+            {hidden > 0 ? <span class="qf-tag">+{hidden}</span> : null}
+          </div>
+        ) : null}
+      </div>
     </article>
   );
 }
@@ -54,16 +56,18 @@ export function PostFeed(props: {
   if (props.notes.length === 0) {
     return (
       <div class="qf-empty-state">
-        <div class="qf-empty-state__title">{props.emptyTitle}</div>
-        <div class="qf-empty-state__body">{props.emptyBody}</div>
+        <h2 class="qf-empty-state__title">{props.emptyTitle}</h2>
+        <p class="qf-empty-state__body">{props.emptyBody}</p>
       </div>
     );
   }
   return (
-    <div class="qf-feed">
+    <ol class="qf-story-group">
       {props.notes.map((note) => (
-        <PostCard note={note} index={props.index} href={props.href} />
+        <li>
+          <PostCard note={note} index={props.index} href={props.href} />
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }

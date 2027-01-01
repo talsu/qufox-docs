@@ -32,6 +32,8 @@ import { extractFenceLanguages, ShikiService } from "./shiki.js";
 export interface MarkdownOptions {
   /** Render single newlines as `<br>` (Obsidian's default). */
   breaks: boolean;
+  /** Language of navigation hints, never the author's own text. */
+  locale?: string;
   /** Live site index for wikilink and embed resolution. */
   index: SiteIndex;
   /** Site href helper (basePath-aware). */
@@ -72,17 +74,17 @@ function buildMdastProcessor(breaks: boolean) {
 }
 
 /** hast phase: mdast → hast → heading anchors → syntax highlighting → HTML. */
-function buildHastProcessor(shiki: ShikiService) {
+function buildHastProcessor(shiki: ShikiService, locale: string) {
   return unified()
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeRaw)
     .use(rehypeVaultAssets)
     .use(rehypeCallouts)
     .use(rehypeSlug)
-    .use(rehypeQfClasses)
+    .use(rehypeQfClasses, locale)
     .use(rehypeAutolinkHeadings, {
       behavior: "append",
-      properties: { className: ["qf-heading-anchor"], ariaHidden: "true", tabIndex: -1 },
+      properties: { dataHeadingAnchor: "", ariaHidden: "true", tabIndex: -1 },
       content: { type: "text", value: "#" },
     })
     .use(rehypeCodeLanguageFallback, shiki)
@@ -110,7 +112,7 @@ export class MarkdownRenderer {
     this.#index = options.index;
     this.#href = options.href;
     this.#mdast = buildMdastProcessor(options.breaks);
-    this.#hast = buildHastProcessor(shiki);
+    this.#hast = buildHastProcessor(shiki, options.locale ?? "en");
   }
 
   static async create(options: MarkdownOptions): Promise<MarkdownRenderer> {
